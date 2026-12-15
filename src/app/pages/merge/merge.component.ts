@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { PdfService } from '../../core/pdf.service';
+import { FileSelectionService } from '../../core/files';
 import { createRunner } from '../../core/runner';
 import { InputFile } from '../../core/models';
 import { formatBytes, pluralize } from '../../core/format';
@@ -17,10 +18,6 @@ import { routerPaths } from '../../core/tool-nav';
 import { pageRangeError, parseRanges, rangesToPages } from '../../core/page-ranges';
 import { ReorderEvent, ReorderItemDirective, applyReorder } from '../../shared/reorder.directive';
 
-/**
- * A queued file. The synthetic `key` exists because the same PDF may legitimately
- * be added twice, and tracking `@for` by path would then collide.
- */
 interface MergeItem extends InputFile {
   key: number;
   /** Optional page range for this input; empty means every page. */
@@ -75,6 +72,7 @@ export class MergeComponent implements OnInit {
 
   constructor(
     public readonly pdf: PdfService,
+    private readonly selection: FileSelectionService,
     private readonly settings: SettingsService,
     private readonly recents: RecentInputsService,
   ) {
@@ -101,12 +99,13 @@ export class MergeComponent implements OnInit {
   }
 
   private async ingest(paths: string[]): Promise<void> {
-    if (!paths.length) return;
-    const inspected = await this.pdf.inspect(paths);
-    const added = inspected
-      .filter((f) => f.kind === 'pdf')
+    const candidates = this.selection.additions(this.files(), paths);
+    if (!candidates.length) return;
+    const inspected = await this.pdf.inspect(candidates);
+    const added = this.selection.additions(this.files(), inspected.filter((f) => f.kind === 'pdf'))
       .map((f) => ({ ...f, key: this.nextKey++, range: '', rangeError: '' }));
-    this.files.update((cur) => [...cur, ...added]);
+    if (!added.length) return;
+    this.files.update((current) => [...current, ...added]);
     this.recents.remember(added);
   }
 

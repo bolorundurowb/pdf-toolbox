@@ -10,7 +10,7 @@ import { DropOverlayComponent } from '../../shared/drop-overlay.component';
 import { ToolPageComponent } from '../../shared/tool-page.component';
 import { FileDropZoneComponent } from '../../shared/file-drop-zone.component';
 import { PDF_FILE, useFileDrop } from '../../core/file-drop';
-import { mergeUnique } from '../../core/files';
+import { FileSelectionService } from '../../core/files';
 import { useShortcuts } from '../../core/shortcuts';
 import { stemOf } from '../../core/output-names';
 import { routerPaths } from '../../core/tool-nav';
@@ -66,6 +66,7 @@ export class SecurityComponent implements OnInit {
 
   constructor(
     public readonly pdf: PdfService,
+    private readonly selection: FileSelectionService,
     private readonly settings: SettingsService,
     private readonly recents: RecentInputsService,
   ) {
@@ -93,12 +94,14 @@ export class SecurityComponent implements OnInit {
   }
 
   private async ingest(paths: string[]): Promise<void> {
-    if (!paths.length) return;
-    const inspected = await this.pdf.inspect(paths);
-    // For "remove", encrypted files report an error from inspect; keep them anyway.
-    const added = mergeUnique(this.files(), inspected.filter((f) => f.name.toLowerCase().endsWith('.pdf')));
-    this.files.set(added);
-    this.recents.remember(inspected);
+    const candidates = this.selection.additions(this.files(), paths);
+    if (!candidates.length) return;
+    const inspected = await this.pdf.inspect(candidates);
+    // Keep encrypted PDFs so that their passwords can be removed.
+    const added = this.selection.additions(this.files(), inspected.filter((f) => f.name.toLowerCase().endsWith('.pdf')));
+    if (!added.length) return;
+    this.files.update((current) => [...current, ...added]);
+    this.recents.remember(added);
   }
 
   /** Why a file will be skipped in the current mode, if it will be. */

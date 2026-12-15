@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import type { UnlistenFn } from '@tauri-apps/api/event';
 import { NAV_GROUPS, SETTINGS_ITEM } from './core/nav.config';
 import { PdfService } from './core/pdf.service';
+import { FileSelectionService } from './core/files';
 import { OpenFilesService } from './core/open-files.service';
 import { SettingsService } from './core/settings.service';
 import { UpdateService } from './core/update.service';
@@ -19,6 +20,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private unlisten?: UnlistenFn;
 
   constructor(
+    public readonly selection: FileSelectionService,
     public readonly settings: SettingsService,
     public readonly updates: UpdateService,
     private readonly pdf: PdfService,

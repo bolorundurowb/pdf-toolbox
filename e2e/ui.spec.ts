@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { holdProcessing, installTauriStub, releaseProcessing } from './tauri-stub';
+import { holdProcessing, installTauriStub, pickNextFiles, releaseProcessing } from './tauri-stub';
 
 const TOOLS = [
   { name: 'Image to PDF', path: 'images' },
@@ -148,10 +148,44 @@ test('a single-file tool opens the chosen PDF and leaves the other PDF ready', a
   await expect(page.getByText('report.pdf', { exact: true })).toBeVisible();
 });
 
+for (const tool of ['merge', 'compress', 'security', 'images']) {
+  test(`long ${tool} lists scroll to the last file`, async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 510 });
+    await goto(page, tool);
+    const image = tool === 'images';
+    const paths = Array.from({ length: 12 }, (_, index) => `/batch-${index}/${image ? 'scan.png' : 'report.pdf'}`);
+    const lastName = image ? 'photo.heic' : 'notes.pdf';
+    await pickNextFiles(page, [...paths, `/fixtures/${lastName}`]);
+    await page.getByRole('button', { name: /choose files/i }).click();
+
+    const lastFile = page.getByText(lastName, { exact: true });
+    await expect(lastFile).toHaveCount(1);
+    await expect(lastFile).not.toBeInViewport();
+    await lastFile.scrollIntoViewIfNeeded();
+    await expect(lastFile).toBeInViewport();
+  });
+}
+
+test('Merge skips duplicates within and across selections', async ({ page }) => {
+  await goto(page, 'merge');
+  await pickNextFiles(page, ['/fixtures/report.pdf', '/fixtures/report.pdf', '/other/report.pdf']);
+  await page.keyboard.press('Control+O');
+  await expect(page.getByRole('heading', { name: 'Files to combine (2)' })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(/Duplicate skipped/);
+
+  await page.getByRole('textbox', { name: 'Page range for report.pdf' }).first().fill('1-2');
+  await pickNextFiles(page, ['/fixtures/report.pdf', '/other/report.pdf', '/fixtures/notes.pdf']);
+  await page.getByRole('button', { name: 'Add more files' }).click();
+  await expect(page.getByRole('heading', { name: 'Files to combine (3)' })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(/2 duplicate files skipped/);
+  await expect(page.getByRole('textbox', { name: 'Page range for report.pdf' }).first()).toHaveValue('1-2');
+});
+
 test('invalid merge ranges block saving and the selected folder is used for the job', async ({ page }) => {
   await goto(page, 'merge');
   await page.keyboard.press('Control+O');
   await expect(page.getByText('Files to combine (1)')).toBeVisible();
+  await pickNextFiles(page, ['/other/report.pdf']);
   await page.keyboard.press('Control+O');
   await expect(page.getByText('Files to combine (2)')).toBeVisible();
 
@@ -215,7 +249,8 @@ test('a finished job reports what it saved', async ({ page }) => {
 test('Ctrl+O adds and Ctrl+Enter runs on Merge', async ({ page }) => {
   await goto(page, 'merge');
   await page.keyboard.press('Control+O');
-  expect(page.getByText('report.pdf', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('report.pdf', { exact: false }).first()).toBeVisible();
+  await pickNextFiles(page, ['/fixtures/notes.pdf']);
   await page.keyboard.press('Control+O');
   await expect(page.getByText('Files to combine (2)')).toBeVisible();
   await page.keyboard.press('Control+Enter');
@@ -299,6 +334,7 @@ test('every tool reaches its done screen', async ({ page }) => {
     await goto(page, item.path);
     await addFile(page, item.path);
     if (item.repeat) {
+      await pickNextFiles(page, ['/fixtures/notes.pdf']);
       await page.keyboard.press('Control+O');
       await expect(page.getByText('Files to combine (2)')).toBeVisible();
     }

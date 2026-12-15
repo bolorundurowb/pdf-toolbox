@@ -36,6 +36,7 @@ export async function installTauriStub(page: Page, options: StubOptions = {}): P
       __TAURI_INTERNALS__: Record<string, unknown>;
       __TAURI_EVENT_PLUGIN_INTERNALS__?: { unregisterListener: (event: string, id: number) => void };
       __PDF_HOLD__?: boolean;
+      __PICKED_FILES__?: string[];
       __PDF_CANCEL_REQUESTED__?: boolean;
     };
 
@@ -114,6 +115,11 @@ export async function installTauriStub(page: Page, options: StubOptions = {}): P
       if (command === 'plugin:dialog|open') {
         const dialog = (args['options'] as Record<string, unknown> | undefined) ?? {};
         if (dialog['directory']) return '/output';
+        if (internals.__PICKED_FILES__) {
+          const paths = internals.__PICKED_FILES__;
+          delete internals.__PICKED_FILES__;
+          return paths;
+        }
         const filters = (dialog['filters'] as { extensions?: string[] }[] | undefined) ?? [];
         const extensions = filters.flatMap((filter) => filter.extensions ?? []);
         if (extensions.includes('pdf') && extensions.includes('png')) {
@@ -214,4 +220,10 @@ export async function releaseProcessing(page: Page): Promise<void> {
   await page.evaluate(() => {
     (window as unknown as { __PDF_HOLD__?: boolean }).__PDF_HOLD__ = false;
   });
+}
+
+export async function pickNextFiles(page: Page, paths: string[]): Promise<void> {
+  await page.evaluate((paths) => {
+    (window as Window & { __PICKED_FILES__?: string[] }).__PICKED_FILES__ = paths;
+  }, paths);
 }
