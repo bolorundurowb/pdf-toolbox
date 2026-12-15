@@ -222,6 +222,19 @@ test('Ctrl+O adds and Ctrl+Enter runs on Merge', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'PDFs merged' })).toBeVisible({ timeout: 10_000 });
 });
 
+test('Organise pages can be dragged between grid tiles', async ({ page }) => {
+  await goto(page, 'organize');
+  await addFile(page, 'organize');
+  const first = page.getByLabel('Page 1', { exact: true });
+  const second = page.getByLabel('Page 2', { exact: true });
+  await first.dragTo(second, {
+    sourcePosition: { x: 12, y: 48 },
+    targetPosition: { x: (await second.boundingBox())!.width - 12, y: 48 },
+  });
+  await expect(page.locator('app-page-grid [data-reorder-item] [tabindex="0"]'))
+    .toHaveText([/p2/, /p1/, /p3/, /p4/]);
+});
+
 test('a page preview opens on double-click and closes with Escape', async ({ page }) => {
   await goto(page, 'organize');
   await addFile(page, 'organize');

@@ -1,9 +1,9 @@
 <div class="grid gap-4" [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0, 1fr))'">
   @for (t of pages(); track t.key; let i = $index) {
-    <div class="min-w-0">
-      <div [appReorderItem]="i" appReorderAxis="grid" [appReorderColumns]="columns()"
-           [appReorderTotal]="pages().length" [appReorderDisabled]="mode() !== 'edit'"
-           (appReorder)="reorder.emit($event)"
+    <div class="relative min-w-0" [appReorderItem]="i" appReorderAxis="grid" [appReorderColumns]="columns()"
+         [appReorderTotal]="pages().length" [appReorderDisabled]="mode() !== 'edit'"
+         (appReorder)="reorder.emit($event)">
+      <div
            (click)="onTileClick(i)" (dblclick)="onTileDblClick($event, i)" (keydown)="onTileKey($event, i)"
            [attr.role]="mode() === 'select' ? 'checkbox' : null"
            [attr.aria-checked]="mode() === 'select' ? t.selected : null"
