@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { PdfService } from '../../core/pdf.service';
 import { InputFile, RecentFile } from '../../core/models';
 import { formatBytes, formatDate } from '../../core/format';
+import { FileSelectionService } from '../../core/files';
 import { OpenFilesService } from '../../core/open-files.service';
 import { RecentInputsService } from '../../core/recent-inputs.service';
 import { SettingsService } from '../../core/settings.service';
@@ -84,6 +85,7 @@ export class DashboardComponent implements OnInit {
 
   constructor(
     private readonly pdf: PdfService,
+    private readonly selection: FileSelectionService,
     private readonly settings: SettingsService,
     public readonly recents: RecentInputsService,
     private readonly router: Router,
@@ -178,7 +180,8 @@ export class DashboardComponent implements OnInit {
   }
 
   private addPending(paths: string[]): void {
-    if (paths.length > 0) this.pending.update((pending) => [...new Set([...pending, ...paths])]);
+    const added = this.selection.additions(this.pending(), paths);
+    if (added.length > 0) this.pending.update((pending) => [...pending, ...added]);
   }
 
   isImage(f: InputFile | { name: string }): boolean {

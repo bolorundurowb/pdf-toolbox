@@ -19,10 +19,10 @@ import { Component, input } from '@angular/core';
       </header>
 
       <div class="flex-1 min-h-0 flex flex-col @[880px]:flex-row gap-6 px-6 overflow-y-auto custom-scrollbar">
-        <div class="flex-1 min-w-0 flex flex-col gap-6 pb-6">
+        <div class="shrink-0 min-w-0 flex flex-col gap-6 pb-6 @[880px]:flex-1 [&>*]:shrink-0">
           <ng-content />
         </div>
-        <aside class="w-full @[880px]:w-80 shrink-0 flex flex-col gap-6 pb-6">
+        <aside class="w-full @[880px]:w-80 shrink-0 flex flex-col gap-6 pb-6 [&>*]:shrink-0">
           <ng-content select="[tool-options]" />
         </aside>
       </div>
