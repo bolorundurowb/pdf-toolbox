@@ -30,6 +30,25 @@ export function parseRanges(text: string, max: number): PageRange[] {
   return out;
 }
 
+/** Reports the first entry that parsing would ignore or adjust. */
+export function pageRangeError(text: string, max: number): string {
+  if (!text.trim()) return '';
+  for (const entry of text.split(',')) {
+    const token = entry.trim();
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(token);
+    if (!match) {
+      return token ? `“${token}” is invalid. Use a page number or a range like 1-3.` : 'Enter a page or range between commas.';
+    }
+    const start = Number(match[1]);
+    const end = Number(match[2] ?? match[1]);
+    if (start < 1 || start > max || end < 1 || end > max) {
+      return `“${token}” is outside pages 1–${max}.`;
+    }
+    if (start > end) return `“${token}” must start with the lower page number.`;
+  }
+  return '';
+}
+
 /** Expands ranges into a sorted, de-duplicated list of page numbers. */
 export function rangesToPages(ranges: readonly PageRange[]): number[] {
   const seen = new Set<number>();

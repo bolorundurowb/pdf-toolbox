@@ -1,4 +1,4 @@
-import { Component, OnInit, effect, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PdfService } from '../../core/pdf.service';
 import { InputFile, RecentFile } from '../../core/models';
@@ -22,6 +22,7 @@ interface ToolChoice {
   icon: string;
   route: string;
   hint: string;
+  single?: boolean;
 }
 
 const DROP_ACCEPT = /\.(pdf|jpe?g|png|gif|bmp|tiff?|webp|heic|heif)$/i;
@@ -39,13 +40,21 @@ export class DashboardComponent implements OnInit {
   readonly loading = signal(true);
   readonly outputFolder = signal('');
   /** Files waiting for the user to pick a tool. */
-  readonly pending = signal<string[]>([]);
+  readonly openFiles = inject(OpenFilesService);
+  readonly pending = this.openFiles.dashboardSelection;
+  readonly pdfPaths = computed(() => this.pending().filter((path) => /\.pdf$/i.test(path)));
+  readonly imagePaths = computed(() => this.pending().filter(isImagePath));
+  readonly selectedPdf = signal('');
+  readonly pdfForSingleTool = computed(() => {
+    const paths = this.pdfPaths();
+    return paths.includes(this.selectedPdf()) ? this.selectedPdf() : paths[0];
+  });
 
   readonly tools: ToolLink[] = [
     { label: 'Image to PDF', icon: 'image', route: '/images' },
     { label: 'Merge', icon: 'call_merge', route: '/merge' },
     { label: 'Organise', icon: 'reorder', route: '/organize' },
-    { label: 'Extract', icon: 'article', route: '/extract' },
+    { label: 'Split & extract', icon: 'article', route: '/extract' },
     { label: 'Convert', icon: 'transform', route: '/convert' },
     { label: 'Compress', icon: 'compress', route: '/compress' },
     { label: 'Security', icon: 'security', route: '/security' },
@@ -54,12 +63,12 @@ export class DashboardComponent implements OnInit {
 
   readonly pdfTools: ToolChoice[] = [
     { label: 'Merge', icon: 'call_merge', route: '/merge', hint: 'Combine with other PDFs' },
-    { label: 'Organise', icon: 'reorder', route: '/organize', hint: 'Reorder or rotate pages' },
-    { label: 'Extract', icon: 'article', route: '/extract', hint: 'Pages, text or images' },
-    { label: 'Convert', icon: 'transform', route: '/convert', hint: 'Save as Word' },
+    { label: 'Organise', icon: 'reorder', route: '/organize', single: true, hint: 'Reorder or rotate pages' },
+    { label: 'Split & extract', icon: 'article', route: '/extract', single: true, hint: 'Divide a PDF or save its pages, text or images' },
+    { label: 'Convert', icon: 'transform', route: '/convert', single: true, hint: 'Save as Word' },
     { label: 'Compress', icon: 'compress', route: '/compress', hint: 'Make it smaller' },
     { label: 'Security', icon: 'security', route: '/security', hint: 'Add or remove a password' },
-    { label: 'Metadata', icon: 'info', route: '/metadata', hint: 'Edit properties' },
+    { label: 'Metadata', icon: 'info', route: '/metadata', single: true, hint: 'Edit properties' },
   ];
 
   readonly imageChoice: ToolChoice = {
@@ -70,19 +79,18 @@ export class DashboardComponent implements OnInit {
 
   readonly dropActive = useFileDrop({
     accept: DROP_ACCEPT,
-    onDrop: (paths) => this.pending.set(paths),
+    onDrop: (paths) => this.addPending(paths),
   });
 
   constructor(
     private readonly pdf: PdfService,
     private readonly settings: SettingsService,
     public readonly recents: RecentInputsService,
-    public readonly openFiles: OpenFilesService,
     private readonly router: Router,
   ) {
     effect(() => {
       const paths = this.openFiles.pending();
-      if (paths.length > 0) this.pending.set(this.openFiles.take());
+      if (paths.length > 0) this.addPending(this.openFiles.take());
     });
   }
 
@@ -90,12 +98,17 @@ export class DashboardComponent implements OnInit {
     await this.load();
     // A file opened from the results panel or the app's open-file event.
     const routed = routerPaths();
-    if (routed.length > 0) this.pending.set(routed);
+    if (routed.length > 0) {
+      this.addPending(routed);
+      const state = { ...window.history.state };
+      delete state.paths;
+      window.history.replaceState(state, '');
+    }
     try {
       const launched = await this.pdf.launchFiles();
       if (launched.length > 0 && !sessionStorage.getItem(this.launchShownKey)) {
         sessionStorage.setItem(this.launchShownKey, '1');
-        this.pending.set(launched);
+        this.addPending(launched);
       }
     } catch {
       // No command-line hand-off in a plain browser.
@@ -123,15 +136,10 @@ export class DashboardComponent implements OnInit {
     void this.pdf.openFolderOf(f.path);
   }
 
-  /** Opens the dashboard's tool chooser for a recent file. */
-  askFor(path: string): void {
-    this.pending.set([path]);
-  }
-
   async askForChoose(): Promise<void> {
     try {
       const paths = await this.pdf.pickAny(true);
-      if (paths.length > 0) this.pending.set(paths);
+      this.addPending(paths);
     } catch {
       // A dismissed dialog simply leaves the dashboard as it was.
     }
@@ -142,39 +150,35 @@ export class DashboardComponent implements OnInit {
     const route = select.value;
     select.value = '';
     if (!route) return;
-    this.pending.set([path]);
-    this.choose(route);
+    void this.router.navigate([route], { state: { paths: [path] } });
   }
 
   dismissChoice(): void {
     this.pending.set([]);
   }
 
-  choose(route: string): void {
-    const paths = this.pathsFor(route);
-    this.pending.set([]);
+  async choose(tool: ToolChoice): Promise<void> {
+    const paths = this.pathsFor(tool);
     if (paths.length === 0) return;
-    void this.router.navigate([route], { state: { paths } });
+    if (await this.router.navigate([tool.route], { state: { paths } })) {
+      const opened = new Set(paths);
+      this.pending.update((pending) => pending.filter((path) => !opened.has(path)));
+    }
   }
 
-  /** Keeps images away from PDF tools and PDFs away from Image to PDF. */
-  pathsFor(route: string): string[] {
-    const paths = this.pending();
-    return route === '/images' ? paths.filter(isImagePath) : paths.filter((p) => !isImagePath(p));
+  pathsFor(tool: ToolChoice): string[] {
+    if (tool.route === '/images') return this.imagePaths();
+    if (!tool.single) return this.pdfPaths();
+    const path = this.pdfForSingleTool();
+    return path ? [path] : [];
   }
 
-  hasImages(): boolean {
-    return this.pending().some(isImagePath);
+  fileName(path: string): string {
+    return path.split(/[\\/]/).pop() ?? '';
   }
 
-  hasPdfs(): boolean {
-    return this.pending().some((p) => !isImagePath(p));
-  }
-
-  pendingNames(): string {
-    const paths = this.pending();
-    const first = paths[0]?.slice(Math.max(paths[0].lastIndexOf('/'), paths[0].lastIndexOf('\\')) + 1) ?? '';
-    return paths.length > 1 ? `${first} and ${paths.length - 1} more` : first;
+  private addPending(paths: string[]): void {
+    if (paths.length > 0) this.pending.update((pending) => [...new Set([...pending, ...paths])]);
   }
 
   isImage(f: InputFile | { name: string }): boolean {

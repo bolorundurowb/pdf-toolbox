@@ -1,5 +1,5 @@
 @if (runner.stage() === 'idle') {
-  <app-tool-page title="Extract" description="Pick pages, save them as text, images or a new PDF — or divide the document.">
+  <app-tool-page title="Split &amp; extract" description="Pick pages, save them as text, images or a new PDF — or divide the document.">
     @if (!file()) {
       <app-file-drop-zone
         title="Choose a PDF"
@@ -22,21 +22,26 @@
         </div>
 
         <!-- Output modes -->
-        <div class="p-4 grid grid-cols-2 @[600px]:grid-cols-3 @[900px]:grid-cols-4 gap-2">
-          @for (m of modes; track m.id) {
-            <button type="button" (click)="setMode(m.id)"
-                    class="p-3 border rounded-lg text-left hover:border-primary transition-all"
-                    [class.border-primary]="mode() === m.id" [class.bg-primary/5]="mode() === m.id"
-                    [class.border-outline-variant]="mode() !== m.id"
-                    [attr.aria-pressed]="mode() === m.id">
-              <span class="flex items-center gap-2 mb-1">
-                <span aria-hidden="true" class="material-symbols-outlined icon-sm" [class.text-primary]="mode() === m.id" [class.text-on-surface-variant]="mode() !== m.id">{{ m.icon }}</span>
-                <span class="font-bold text-on-surface text-body-md">{{ m.label }}</span>
-              </span>
-              <span class="block text-label-md text-on-surface-variant">{{ m.hint }}</span>
-            </button>
-          }
-        </div>
+        @for (group of modeGroups; track group.label) {
+          <section class="px-4 py-3 space-y-2" [attr.aria-label]="group.label">
+            <h2 class="text-body-md font-bold">{{ group.label }}</h2>
+            <div class="grid grid-cols-2 @[600px]:grid-cols-3 @[900px]:grid-cols-4 gap-2">
+              @for (m of group.modes; track m.id) {
+                <button type="button" (click)="setMode(m.id)"
+                        class="p-3 border rounded-lg text-left hover:border-primary transition-all"
+                        [class.border-primary]="mode() === m.id" [class.bg-primary/5]="mode() === m.id"
+                        [class.border-outline-variant]="mode() !== m.id"
+                        [attr.aria-pressed]="mode() === m.id">
+                  <span class="flex items-center gap-2 mb-1">
+                    <span aria-hidden="true" class="material-symbols-outlined icon-sm" [class.text-primary]="mode() === m.id" [class.text-on-surface-variant]="mode() !== m.id">{{ m.icon }}</span>
+                    <span class="font-bold text-on-surface text-body-md">{{ m.label }}</span>
+                  </span>
+                  <span class="block text-label-md text-on-surface-variant">{{ m.hint }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
 
         @if (usesSelection()) {
           <div class="px-4 pb-3 flex flex-wrap items-center gap-2">
@@ -47,8 +52,11 @@
             <button (click)="selectParity(0)" class="px-2.5 py-1.5 border border-outline-variant rounded-lg text-label-md text-on-surface-variant hover:bg-surface-container transition-colors">Even</button>
             <button (click)="invertSelection()" class="px-2.5 py-1.5 border border-outline-variant rounded-lg text-label-md text-on-surface-variant hover:bg-surface-container transition-colors">Invert</button>
             <input type="text" [value]="rangeText()" (input)="onRangeInput($event)" placeholder="1-5, 8, 11-13"
-                   aria-label="Page ranges"
+                   aria-label="Page ranges" [attr.aria-invalid]="!!selectionError()" aria-describedby="ext-selection-status"
                    class="flex-1 min-w-[10rem] px-3 py-1.5 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono-sm bg-surface text-body-md" />
+            <p id="ext-selection-status" class="basis-full text-label-md" [class.text-error]="selectionError()" aria-live="polite">
+              {{ selectionError() || (selectedCount() + ' of ' + totalPages() + ' pages selected') }}
+            </p>
           </div>
 
           <div class="p-4 border-t border-outline-variant">
@@ -120,9 +128,11 @@
           <div class="space-y-2">
             <label for="ext-ranges" class="block text-label-md uppercase tracking-wider text-on-surface-variant">Ranges</label>
             <input id="ext-ranges" type="text" [value]="splitRangeText()" (input)="splitRangeText.set($any($event.target).value)"
-                   placeholder="1-3, 8, 12-20"
+                   placeholder="1-3, 8, 12-20" [attr.aria-invalid]="!!splitRangeError()" aria-describedby="ext-split-status"
                    class="w-full px-3 py-2 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono-sm bg-surface text-body-md" />
-            <p class="text-label-md text-on-surface-variant">Each range becomes a separate PDF.</p>
+            <p id="ext-split-status" class="text-label-md" [class.text-error]="splitRangeError()" aria-live="polite">
+              {{ splitRangeError() || 'Each range becomes a separate PDF.' }}
+            </p>
           </div>
         }
 

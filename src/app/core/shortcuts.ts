@@ -20,7 +20,7 @@ export function useShortcuts(options: ShortcutOptions): void {
   const handler = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return;
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-    if (!options.enabled()) return;
+    if (!options.enabled() || document.querySelector('dialog:modal')) return;
 
     const target = event.target as HTMLElement | null;
     if (target && isTypingTarget(target)) return;

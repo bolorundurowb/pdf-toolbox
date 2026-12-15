@@ -25,7 +25,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Edit pages',
     items: [
       { label: 'Organise', icon: 'reorder', route: '/organize' },
-      { label: 'Extract', icon: 'article', route: '/extract' },
+      { label: 'Split & extract', icon: 'article', route: '/extract' },
     ],
   },
   {

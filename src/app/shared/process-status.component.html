@@ -35,7 +35,7 @@
       @if (result()!.files.length > 0) {
         <div class="text-left border border-outline-variant rounded-xl overflow-hidden mb-6">
           @for (f of result()!.files; track f.path) {
-            <div class="flex items-center gap-3 px-4 py-3 border-b border-outline-variant last:border-b-0">
+            <div class="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-outline-variant last:border-b-0">
               <div class="w-9 h-9 rounded-lg bg-surface-container border border-outline-variant text-on-surface-variant flex items-center justify-center shrink-0">
                 <span aria-hidden="true" class="material-symbols-outlined icon-sm">{{ iconFor(f.name) }}</span>
               </div>
@@ -47,16 +47,16 @@
                 <span class="text-label-md font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">{{ f.badge }}</span>
               }
               @if (isPdf(f.name)) {
-                <select (change)="chooseTool($event, f.path)" [attr.aria-label]="'Open ' + f.name + ' in another tool'"
+                <select (change)="chooseTool($event, f.path)" [attr.aria-label]="'Use another tool for ' + f.name"
                         class="bg-surface border border-outline-variant rounded-lg px-2 py-1 text-label-md text-on-surface-variant">
-                  <option value="">Open in…</option>
+                  <option value="">Use another tool</option>
                   @for (tool of handoffTools; track tool.route) {
                     <option [value]="tool.route">{{ tool.label }}</option>
                   }
                 </select>
               }
-              <button (click)="openFile.emit(f.path)" title="Open" [attr.aria-label]="'Open ' + f.name" class="w-8 h-8 grid place-items-center text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg">
-                <span aria-hidden="true" class="material-symbols-outlined icon-sm">visibility</span>
+              <button (click)="openFile.emit(f.path)" title="Open file" [attr.aria-label]="'Open ' + f.name" class="shrink-0 min-h-6 px-2 py-1 text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg">
+                Open file
               </button>
             </div>
           }

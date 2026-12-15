@@ -45,11 +45,14 @@ export class PageGridComponent {
     if (this.mode() === 'select') this.toggle.emit(index);
   }
 
-  protected onTileDblClick(index: number): void {
+  protected onTileDblClick(event: MouseEvent, index: number): void {
+    if ((event.target as HTMLElement).closest('button')) return;
+    (event.currentTarget as HTMLElement).focus();
     this.preview.emit(index);
   }
 
   protected onTileKey(event: KeyboardEvent, index: number): void {
+    if (event.target !== event.currentTarget) return;
     if (this.mode() === 'select') {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();

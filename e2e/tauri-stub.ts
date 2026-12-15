@@ -117,7 +117,7 @@ export async function installTauriStub(page: Page, options: StubOptions = {}): P
         const filters = (dialog['filters'] as { extensions?: string[] }[] | undefined) ?? [];
         const extensions = filters.flatMap((filter) => filter.extensions ?? []);
         if (extensions.includes('pdf') && extensions.includes('png')) {
-          return ['/fixtures/report.pdf', '/fixtures/scan.png'];
+          return ['/fixtures/report.pdf', '/fixtures/notes.pdf', '/fixtures/scan.png'];
         }
         if (extensions.includes('png') || extensions.includes('heic')) {
           return ['/fixtures/scan.png', '/fixtures/photo.heic'];

@@ -8,7 +8,7 @@ const TOOLS = [
   { name: 'Compress', path: 'compress' },
   { name: 'Security', path: 'security' },
   { name: 'Organise', path: 'organize' },
-  { name: 'Extract', path: 'extract' },
+  { name: 'Split & extract', path: 'extract' },
   { name: 'Convert', path: 'convert' },
   { name: 'Metadata', path: 'metadata' },
   { name: 'Settings', path: 'settings' },
@@ -123,13 +123,74 @@ test('each tool shows a loaded file and stays inside the panel', async ({ page }
   }
 });
 
-test('the dashboard chooser routes a dropped PDF to Merge', async ({ page }) => {
+test('the dashboard routes a mixed selection and retains the unused image', async ({ page }) => {
   await goto(page, 'dashboard');
   await page.getByRole('button', { name: /choose files/i }).click();
   await expect(page.getByRole('heading', { name: 'Open in a tool' })).toBeVisible();
-  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  await page.getByRole('button', { name: 'Merge (2)', exact: true }).click();
   await expect(page).toHaveURL(/#\/merge/);
   await expect(page.getByText('report.pdf', { exact: false }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByRole('button', { name: 'Image to PDF (1)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Merge \(/ })).toHaveCount(0);
+});
+
+test('a single-file tool opens the chosen PDF and leaves the other PDF ready', async ({ page }) => {
+  await goto(page, 'dashboard');
+  await page.getByRole('button', { name: /choose files/i }).click();
+  await page.getByLabel('PDF for single-file tools').selectOption('/fixtures/notes.pdf');
+  await page.getByRole('button', { name: 'Split & extract (1)', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Split & extract' })).toBeVisible();
+  await expect(page.getByText('notes.pdf', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Split PDF', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByRole('button', { name: 'Merge (1)', exact: true })).toBeVisible();
+  await expect(page.getByText('report.pdf', { exact: true })).toBeVisible();
+});
+
+test('invalid merge ranges block saving and the selected folder is used for the job', async ({ page }) => {
+  await goto(page, 'merge');
+  await page.keyboard.press('Control+O');
+  await expect(page.getByText('Files to combine (1)')).toBeVisible();
+  await page.keyboard.press('Control+O');
+  await expect(page.getByText('Files to combine (2)')).toBeVisible();
+
+  const range = page.getByRole('textbox', { name: 'Page range for report.pdf' }).first();
+  const merge = page.getByRole('button', { name: 'Merge PDFs', exact: true });
+  await range.fill('1, typo, 2');
+  await expect(page.getByText('“typo” is invalid.', { exact: false })).toBeVisible();
+  await expect(merge).toBeDisabled();
+  await range.fill('1-8');
+  await expect(page.getByText('“1-8” is outside pages 1–4.')).toBeVisible();
+  await range.fill('1-2');
+  await expect(page.getByText(/2 of 4 pages/)).toBeVisible();
+  await expect(merge).toBeEnabled();
+  await expect(page.getByText('report and 1 more (merged).pdf', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Change for this job' }).click();
+  await expect(page.getByText('Save to /output', { exact: false })).toBeVisible();
+  await merge.click();
+  await expect(page.getByText('Saved to /output', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Open Quarterly Report/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: /^Use another tool for Quarterly Report/ })).toBeVisible();
+});
+
+test('split and extract reject invalid page ranges', async ({ page }) => {
+  await goto(page, 'extract');
+  await addFile(page, 'extract');
+  const range = page.getByRole('textbox', { name: 'Page ranges' });
+  await range.fill('1, 9');
+  await expect(range).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('button', { name: 'Extract text' })).toBeDisabled();
+  await range.fill('1-2');
+  await expect(page.getByText('2 of 4 pages selected')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Extract text' })).toBeEnabled();
+  await page.getByRole('button', { name: /^Several ranges/ }).click();
+  const splitRanges = page.getByRole('textbox', { name: 'Ranges', exact: true });
+  await splitRanges.fill('1-2, 4-8');
+  await expect(splitRanges).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('button', { name: 'Split at ranges' })).toBeDisabled();
+  await splitRanges.fill('1-2, 4');
+  await expect(page.getByRole('button', { name: 'Split at ranges' })).toBeEnabled();
 });
 
 test('Cancel stops a held job between files', async ({ page }) => {
@@ -170,6 +231,17 @@ test('a page preview opens on double-click and closes with Escape', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Page preview' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Page preview' })).toBeHidden();
+  await expect(tile).toBeFocused();
+
+  const preview = page.getByRole('button', { name: 'Preview page 1', exact: true });
+  await preview.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Close preview' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement === document.body ||
+    !!document.activeElement?.closest('dialog[open]'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeFocused();
 });
 
 test('keyboard focus is visible on the drop zone', async ({ page }) => {

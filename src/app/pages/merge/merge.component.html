@@ -37,12 +37,16 @@
               <label class="flex items-center gap-2">
                 <span class="text-label-md text-on-surface-variant">Pages</span>
                 <input type="text" [value]="f.range" (input)="setRange(i, $any($event.target).value)"
-                       placeholder="All pages" [attr.aria-label]="'Page range for ' + f.name"
+                       [disabled]="!!f.error" [attr.aria-invalid]="!!f.rangeError"
+                       [attr.aria-describedby]="f.rangeError ? 'merge-range-' + f.key : null" placeholder="All pages" [attr.aria-label]="'Page range for ' + f.name"
                        class="w-32 px-2 py-1.5 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono-sm bg-surface text-body-md" />
               </label>
               <button (click)="remove(i)" [attr.aria-label]="'Remove ' + f.name" title="Remove" class="w-8 h-8 grid place-items-center text-on-surface-variant hover:text-error hover:bg-error/5 rounded-lg opacity-60 group-hover:opacity-100 focus:opacity-100 transition-opacity">
                 <span aria-hidden="true" class="material-symbols-outlined icon-sm">delete</span>
               </button>
+              @if (f.rangeError) {
+                <p [id]="'merge-range-' + f.key" class="basis-full text-label-md text-error" aria-live="polite">{{ f.rangeError }}</p>
+              }
             </div>
           }
         </div>
@@ -82,11 +86,27 @@
 
       <div class="info-box">
         <span aria-hidden="true" class="material-symbols-outlined text-primary icon-sm">lightbulb</span>
-        <p class="text-body-sm">Looking for split? Head to <span class="font-bold">Extract</span> — pick pages, or divide the file by size or bookmarks.</p>
+        <p class="text-body-sm">Looking for split? Head to <span class="font-bold">Split &amp; extract</span> — pick pages, or divide the file by size or bookmarks.</p>
       </div>
     </div>
 
-    <p tool-summary>{{ okFiles().length }} files · {{ totalPages() }} pages · {{ fmtBytes(totalSize()) }}</p>
+    <div tool-summary class="min-w-0">
+      <p>{{ okFiles().length }} files · {{ totalPages() }} pages · {{ fmtBytes(totalSize()) }}</p>
+      <p class="text-label-md break-all">
+        <span class="font-bold">Save to</span>
+        @if (jobFolder() || (!asksForFolder() && outputFolder())) {
+          {{ jobFolder() || outputFolder() }}
+        } @else if (asksForFolder()) {
+          Choose a folder when you run
+        } @else {
+          Default output folder
+        }
+        <button type="button" (click)="changeJobFolder()" [disabled]="preparing()" class="ml-2 min-h-6 text-primary underline">Change for this job</button>
+      </p>
+      @if (okFiles().length) {
+        <p class="text-label-md break-all">{{ outputFilename() }}</p>
+      }
+    </div>
     <div tool-actions>
       <button (click)="process()" [disabled]="!canRun()" class="btn-action">
         <span aria-hidden="true" class="material-symbols-outlined icon-sm">call_merge</span> Merge PDFs
