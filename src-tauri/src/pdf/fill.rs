@@ -174,7 +174,10 @@ fn add_page_placements(
     Ok(())
 }
 
-fn inherited_resources<'a>(doc: &'a Document, mut node: &'a Dictionary) -> lopdf::Result<Dictionary> {
+fn inherited_resources<'a>(
+    doc: &'a Document,
+    mut node: &'a Dictionary,
+) -> lopdf::Result<Dictionary> {
     let mut visited = std::collections::HashSet::new();
     loop {
         if node.has(b"Resources") {
