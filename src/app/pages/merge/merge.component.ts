@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { PdfService } from '../../core/pdf.service';
+import { FileSelectionService } from '../../core/files';
 import { createRunner } from '../../core/runner';
 import { InputFile } from '../../core/models';
 import { formatBytes, pluralize } from '../../core/format';
@@ -14,17 +15,14 @@ import { PDF_FILE, useFileDrop } from '../../core/file-drop';
 import { useShortcuts } from '../../core/shortcuts';
 import { mergeSuggestion, outputBase } from '../../core/output-names';
 import { routerPaths } from '../../core/tool-nav';
-import { parseRanges, rangesToPages } from '../../core/page-ranges';
+import { pageRangeError, parseRanges, rangesToPages } from '../../core/page-ranges';
 import { ReorderEvent, ReorderItemDirective, applyReorder } from '../../shared/reorder.directive';
 
-/**
- * A queued file. The synthetic `key` exists because the same PDF may legitimately
- * be added twice, and tracking `@for` by path would then collide.
- */
 interface MergeItem extends InputFile {
   key: number;
   /** Optional page range for this input; empty means every page. */
   range: string;
+  rangeError: string;
 }
 
 /**
@@ -60,11 +58,21 @@ export class MergeComponent implements OnInit {
   readonly okFiles = computed(() => this.files().filter((f) => !f.error));
   readonly totalSize = computed(() => this.okFiles().reduce((a, f) => a + f.size, 0));
   readonly totalPages = computed(() => this.okFiles().reduce((a, f) => a + this.pagesFor(f).length, 0));
-  readonly canRun = computed(() => this.okFiles().length >= 2);
+  readonly preparing = signal(false);
+  readonly canRun = computed(() => !this.preparing() && this.okFiles().length >= 2 && this.okFiles().every((f) => !f.rangeError));
+  readonly outputFolder = signal('');
+  readonly jobFolder = signal('');
+  readonly asksForFolder = computed(() => this.settings.settings().askEveryTime);
+  readonly outputFilename = computed(() => {
+    const base = outputBase(this.outputName(), this.suggestedName(), /\.pdf$/i);
+    // Match the filename substitutions used by the PDF writer.
+    return `${base.replace(/[\\/]/g, '-').replace(/[<>:"|?*\p{Cc}]/gu, '_')}.pdf`;
+  });
   readonly suggestedName = computed(() => mergeSuggestion(this.okFiles()));
 
   constructor(
     public readonly pdf: PdfService,
+    private readonly selection: FileSelectionService,
     private readonly settings: SettingsService,
     private readonly recents: RecentInputsService,
   ) {
@@ -77,6 +85,7 @@ export class MergeComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.settings.outputDir().then((path) => this.outputFolder.set(path)).catch(() => {});
     const paths = routerPaths().filter((path) => PDF_FILE.test(path));
     if (paths.length > 0) await this.ingestFrom(paths);
   }
@@ -90,12 +99,13 @@ export class MergeComponent implements OnInit {
   }
 
   private async ingest(paths: string[]): Promise<void> {
-    if (!paths.length) return;
-    const inspected = await this.pdf.inspect(paths);
-    const added = inspected
-      .filter((f) => f.kind === 'pdf')
-      .map((f) => ({ ...f, key: this.nextKey++, range: '' }));
-    this.files.update((cur) => [...cur, ...added]);
+    const candidates = this.selection.additions(this.files(), paths);
+    if (!candidates.length) return;
+    const inspected = await this.pdf.inspect(candidates);
+    const added = this.selection.additions(this.files(), inspected.filter((f) => f.kind === 'pdf'))
+      .map((f) => ({ ...f, key: this.nextKey++, range: '', rangeError: '' }));
+    if (!added.length) return;
+    this.files.update((current) => [...current, ...added]);
     this.recents.remember(added);
   }
 
@@ -113,11 +123,14 @@ export class MergeComponent implements OnInit {
   }
 
   setRange(i: number, value: string): void {
-    this.files.update((cur) => cur.map((f, x) => (x === i ? { ...f, range: value } : f)));
+    this.files.update((cur) => cur.map((f, x) => x === i
+      ? { ...f, range: value, rangeError: pageRangeError(value, f.pages ?? 0) }
+      : f));
   }
 
   /** Page numbers this row will contribute, honouring its range text. */
   pagesFor(f: MergeItem): number[] {
+    if (f.rangeError) return [];
     const count = f.pages ?? 0;
     const text = f.range.trim();
     if (!text) return Array.from({ length: count }, (_, i) => i + 1);
@@ -127,29 +140,45 @@ export class MergeComponent implements OnInit {
   fileMeta(f: MergeItem): string {
     const chosen = this.pagesFor(f).length;
     const pages = f.pages != null ? pluralize(f.pages, 'page') : '— pages';
-    const selection = f.range.trim() ? `${chosen} selected · ` : '';
+    const selection = f.range.trim() && !f.rangeError ? `${chosen} of ` : '';
     return `${selection}${pages} • ${formatBytes(f.size)}`;
   }
 
+  async changeJobFolder(): Promise<void> {
+    if (this.preparing()) return;
+    this.preparing.set(true);
+    try {
+      await this.runner.attempt(async () => {
+        const folder = await this.settings.pickOutputFolder(this.jobFolder() || this.outputFolder());
+        if (folder) this.jobFolder.set(folder);
+      });
+    } finally {
+      this.preparing.set(false);
+    }
+  }
+
   async process(): Promise<void> {
-    if (!this.canRun()) return;
-    const outDir = await this.settings.resolveOutputDir();
-    if (!outDir) return;
-    const base = outputBase(this.outputName(), this.suggestedName());
-    const conflict = await this.settings.resolveConflict(outDir, [`${base}.pdf`]);
-    const paths = this.okFiles().map((f) => f.path);
-    await this.runner.run((op) =>
-      this.pdf.mergePdfs(
-        paths,
-        {
-          optimize: this.optimize(),
-          outputName: this.outputName() || undefined,
-          pageRanges: this.okFiles().map((f) => f.range.trim()),
-          onConflict: conflict,
-        },
-        outDir, op,
-      ),
-    );
+    if (!this.canRun() || this.runner.stage() !== 'idle') return;
+    const filename = this.outputFilename();
+    const files = this.okFiles();
+    const options = {
+      optimize: this.optimize(),
+      outputName: filename,
+      pageRanges: files.map((f) => f.range.trim()),
+    };
+    this.preparing.set(true);
+    try {
+      await this.runner.attempt(async () => {
+        const outDir = this.jobFolder() || await this.settings.resolveOutputDir();
+        if (!outDir) return;
+        const onConflict = await this.settings.resolveConflict(outDir, [filename]);
+        await this.runner.run((op) => this.pdf.mergePdfs(
+          files.map((f) => f.path), { ...options, onConflict }, outDir, op,
+        ));
+      });
+    } finally {
+      this.preparing.set(false);
+    }
   }
 
   reset(): void {
@@ -157,6 +186,7 @@ export class MergeComponent implements OnInit {
     this.files.set([]);
     this.outputName.set('');
     this.optimize.set(false);
+    this.jobFolder.set('');
   }
 
   openResultFolder(): void {

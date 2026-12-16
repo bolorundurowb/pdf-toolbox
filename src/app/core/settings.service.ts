@@ -89,15 +89,18 @@ export class SettingsService {
   async resolveOutputDir(): Promise<string | null> {
     const current = await this.outputDir();
     if (!this.settings().askEveryTime) return current;
-    const picked = await open({ directory: true, multiple: false, defaultPath: current });
+    return this.pickOutputFolder(current);
+  }
+
+  async pickOutputFolder(current?: string): Promise<string | null> {
+    const picked = await open({ directory: true, multiple: false, defaultPath: current || await this.outputDir() });
     return typeof picked === 'string' ? picked : null;
   }
 
   /** Opens the directory picker for the Settings page. */
   async chooseOutputFolder(): Promise<void> {
-    const current = await this.outputDir();
-    const picked = await open({ directory: true, multiple: false, defaultPath: current });
-    if (typeof picked === 'string') this.update({ outputFolder: picked });
+    const picked = await this.pickOutputFolder();
+    if (picked) this.update({ outputFolder: picked });
   }
 
   resetOutputFolder(): void {

@@ -4,7 +4,7 @@ import { PdfRenderService } from '../../core/pdf-render.service';
 import { createRunner } from '../../core/runner';
 import { ExtractImageFormat, InputFile, OperationResult, OutputFile, ProgressPayload } from '../../core/models';
 import { formatBytes, pluralize } from '../../core/format';
-import { pagesToRangeText, parseRanges, rangesToPages } from '../../core/page-ranges';
+import { pageRangeError, pagesToRangeText, parseRanges, rangesToPages } from '../../core/page-ranges';
 import { SettingsService } from '../../core/settings.service';
 import { RecentInputsService } from '../../core/recent-inputs.service';
 import { ProcessStatusComponent } from '../../shared/process-status.component';
@@ -48,7 +48,7 @@ export class ExtractComponent implements OnInit, OnDestroy {
   readonly everyPages = signal(5);
   readonly outputName = signal('');
   /** The expression used by the "several files" mode. */
-  readonly splitRangeText = signal('1-3, 8, 12-20');
+  readonly splitRangeText = signal('');
 
   readonly modes: { id: ExtractMode; label: string; hint: string; icon: string }[] = [
     { id: 'text', label: 'Text', hint: 'Save readable text to a .txt file', icon: 'article' },
@@ -67,14 +67,21 @@ export class ExtractComponent implements OnInit, OnDestroy {
   readonly selectedCount = computed(() => this.selectedPages().length);
   readonly extentForLabel = computed(() => pagesToRangeText(this.selectedPages()) || '—');
 
+  readonly modeGroups = [
+    { label: 'Extract pages', modes: this.modes.slice(0, 3) },
+    { label: 'Split PDF', modes: this.modes.slice(3) },
+  ];
+  readonly selectionError = computed(() => pageRangeError(this.rangeText(), this.totalPages()));
+  readonly splitRangeError = computed(() => this.file() ? pageRangeError(this.splitRangeText(), this.totalPages()) : '');
+
   readonly canRun = computed(() => {
     if (!this.file()) return false;
     switch (this.mode()) {
       case 'size': return this.maxSizeMb() > 0;
       case 'every': return this.everyPages() >= 1;
-      case 'ranges': return parseRanges(this.splitRangeText(), this.totalPages()).length > 0;
+      case 'ranges': return !!this.splitRangeText().trim() && !this.splitRangeError();
       case 'bookmarks': return true;
-      default: return this.selectedCount() > 0;
+      default: return this.selectedCount() > 0 && !this.selectionError();
     }
   });
 
@@ -164,6 +171,7 @@ export class ExtractComponent implements OnInit, OnDestroy {
     this.file.set(null);
     this.tiles.set([]);
     this.rangeText.set('');
+    this.splitRangeText.set('');
     this.previewIndex.set(null);
     if (previous) await this.renderer.dispose(previous.path);
   }
@@ -194,6 +202,7 @@ export class ExtractComponent implements OnInit, OnDestroy {
   onRangeInput(event: Event): void {
     const text = (event.target as HTMLInputElement).value;
     this.rangeText.set(text);
+    if (this.selectionError()) return;
     const wanted = new Set(rangesToPages(parseRanges(text, this.totalPages())));
     this.tiles.update((arr) => arr.map((t) => ({ ...t, selected: wanted.has(t.source) })));
   }

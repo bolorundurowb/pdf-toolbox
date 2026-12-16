@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 p-6 h-full overflow-y-auto custom-scrollbar">
+<div class="flex flex-col gap-6 p-6 h-full overflow-y-auto custom-scrollbar [&>*]:shrink-0">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-headline-lg text-text-main">Dashboard</h1>
@@ -22,24 +22,42 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-headline-md text-on-surface">Open in a tool</h2>
-          <p class="text-body-md text-on-surface-variant">{{ pendingNames() }}</p>
         </div>
         <button (click)="dismissChoice()" class="px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container text-body-md">Cancel</button>
       </div>
+      <ul aria-label="Selected files" class="max-h-28 overflow-y-auto list-disc pl-5 text-body-md text-on-surface-variant">
+        @for (path of pending(); track path) {
+          <li [title]="path" class="break-all">{{ fileName(path) }}</li>
+        }
+      </ul>
+      @if (pdfPaths().length > 1) {
+        <label class="flex flex-wrap items-center gap-2 text-body-md">
+          PDF for single-file tools
+          <select class="min-w-0 max-w-full border border-outline-variant rounded-lg bg-surface px-2 py-1"
+                  (change)="selectedPdf.set($any($event.target).value)">
+            @for (path of pdfPaths(); track $index) {
+              <option [value]="path" [selected]="path === pdfForSingleTool()" [title]="path">{{ fileName(path) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if ((imagePaths().length && pdfPaths().length) || pdfPaths().length > 1) {
+        <p class="text-body-md text-on-surface-variant">Remaining files stay on the Dashboard for your next job.</p>
+      }
       <div class="flex flex-wrap gap-2">
-        @if (hasImages()) {
-          <button (click)="choose(imageChoice.route)"
+        @if (imagePaths().length) {
+          <button (click)="choose(imageChoice)"
                   class="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface hover:border-primary transition-colors text-body-md">
             <span aria-hidden="true" class="material-symbols-outlined icon-sm text-primary">{{ imageChoice.icon }}</span>
-            <span>{{ imageChoice.label }}</span>
+            <span>{{ imageChoice.label }} ({{ imagePaths().length }})</span>
           </button>
         }
-        @if (hasPdfs()) {
+        @if (pdfPaths().length) {
           @for (tool of pdfTools; track tool.route) {
-            <button (click)="choose(tool.route)" [title]="tool.hint"
+            <button (click)="choose(tool)" [title]="tool.hint"
                     class="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface hover:border-primary transition-colors text-body-md">
               <span aria-hidden="true" class="material-symbols-outlined icon-sm text-primary">{{ tool.icon }}</span>
-              <span>{{ tool.label }}</span>
+              <span>{{ tool.label }} ({{ pathsFor(tool).length }})</span>
             </button>
           }
         }

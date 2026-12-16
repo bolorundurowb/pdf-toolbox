@@ -48,7 +48,7 @@ export class ProcessStatusComponent {
   readonly handoffTools: { route: string; label: string }[] = [
     { route: '/compress', label: 'Compress' },
     { route: '/organize', label: 'Organise' },
-    { route: '/extract', label: 'Extract' },
+    { route: '/extract', label: 'Split & extract' },
     { route: '/convert', label: 'Convert' },
     { route: '/security', label: 'Security' },
     { route: '/metadata', label: 'Metadata' },

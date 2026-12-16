@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { PdfService } from '../../core/pdf.service';
+import { FileSelectionService } from '../../core/files';
 import { createRunner } from '../../core/runner';
 import { ImageOrientation, ImagePageSize, InputFile } from '../../core/models';
 import { formatBytes, pluralize } from '../../core/format';
@@ -78,6 +79,7 @@ export class ImagesComponent implements OnInit {
 
   constructor(
     public readonly pdf: PdfService,
+    private readonly selection: FileSelectionService,
     private readonly settings: SettingsService,
     private readonly recents: RecentInputsService,
   ) {
@@ -108,12 +110,13 @@ export class ImagesComponent implements OnInit {
   }
 
   private async ingest(paths: string[]): Promise<void> {
-    if (!paths.length) return;
-    const inspected = await this.pdf.inspect(paths);
-    const added = inspected
-      .filter((f) => f.kind === 'image')
+    const candidates = this.selection.additions(this.files(), paths);
+    if (!candidates.length) return;
+    const inspected = await this.pdf.inspect(candidates);
+    const added = this.selection.additions(this.files(), inspected.filter((f) => f.kind === 'image'))
       .map((f) => ({ ...f, key: this.nextKey++ }));
-    this.files.update((cur) => [...cur, ...added]);
+    if (!added.length) return;
+    this.files.update((current) => [...current, ...added]);
     this.recents.remember(added);
     this.syncColumns();
   }

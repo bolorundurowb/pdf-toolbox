@@ -7,6 +7,8 @@ import { Injectable, signal } from '@angular/core';
  */
 @Injectable({ providedIn: 'root' })
 export class OpenFilesService {
+  /** Files the user has yet to send from the Dashboard to a tool. */
+  readonly dashboardSelection = signal<string[]>([]);
   readonly pending = signal<string[]>([]);
 
   show(paths: string[]): void {

@@ -124,7 +124,7 @@
 
     <p tool-summary>
       @if (file()) {
-        {{ tiles().length }} {{ tiles().length === 1 ? 'page' : 'pages' }} · {{ fmtBytes(file()!.size) }} · double-click a tile to preview
+        {{ tiles().length }} {{ tiles().length === 1 ? 'page' : 'pages' }} · {{ fmtBytes(file()!.size) }}
       } @else {
         No file loaded
       }
