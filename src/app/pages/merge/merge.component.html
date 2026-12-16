@@ -1,118 +1,97 @@
 @if (runner.stage() === 'idle') {
-  <app-tool-page title="Merge PDFs" description="Combine several documents into one, in the order you choose.">
-    @if (files().length === 0) {
-      <app-file-drop-zone
-        title="Drag and drop PDFs here"
-        hint="or browse files from your computer"
-        icon="cloud_upload"
-        [active]="dropActive()"
-        (choose)="addFiles()"
-      />
+  <app-tool-page title="Merge PDFs" category="Create" description="Arrange files in the order they should appear.">
+    @if (files().length) {
+      <button type="button" tool-header-actions class="workspace-secondary" (click)="addFiles()">
+        <span aria-hidden="true" class="material-symbols-outlined icon-sm">add</span> Add PDFs
+      </button>
     }
-
-    @if (files().length > 0) {
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
-        <div class="px-4 py-3 border-b border-outline-variant flex items-center justify-between gap-3">
-          <h2 class="text-headline-md text-on-surface">Files to combine ({{ files().length }})</h2>
-          <button (click)="clearAll()" class="px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container text-label-md">Clear all</button>
-        </div>
-        <div class="divide-y divide-outline-variant">
-          @for (f of files(); track f.key; let i = $index) {
-            <div [appReorderItem]="i" appReorderAxis="list" [appReorderTotal]="files().length"
-                 (appReorder)="onReorder($event)" tabindex="0"
-                 [attr.aria-label]="f.name"
-                 class="px-4 py-3 flex flex-wrap items-center gap-3 hover:bg-surface-container-low transition-colors group cursor-grab active:cursor-grabbing">
-              <span aria-hidden="true" class="material-symbols-outlined text-outline">drag_indicator</span>
-              @if (!f.error) {
-                <app-page-thumb class="block w-10 h-12 shrink-0 rounded overflow-hidden border border-outline-variant"
-                                [path]="f.path" [page]="1" [width]="80" />
-              } @else {
-                <div class="w-10 h-12 shrink-0 file-icon">
-                  <span aria-hidden="true" class="material-symbols-outlined icon-md">description</span>
-                </div>
-              }
-              <div class="flex-1 min-w-[12rem]">
-                <p class="font-medium text-on-surface truncate" [title]="f.name">{{ f.name }}</p>
-                <p class="text-label-md font-mono-sm" [class.text-on-surface-variant]="!f.error" [class.text-error]="f.error">{{ f.error || fileMeta(f) }}</p>
-              </div>
-              <label class="flex items-center gap-2">
-                <span class="text-label-md text-on-surface-variant">Pages</span>
-                <input type="text" [value]="f.range" (input)="setRange(i, $any($event.target).value)"
-                       [disabled]="!!f.error" [attr.aria-invalid]="!!f.rangeError"
-                       [attr.aria-describedby]="f.rangeError ? 'merge-range-' + f.key : null" placeholder="All pages" [attr.aria-label]="'Page range for ' + f.name"
-                       class="w-32 px-2 py-1.5 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono-sm bg-surface text-body-md placeholder:font-sans placeholder:text-on-surface-variant" />
-              </label>
-              <button (click)="remove(i)" [attr.aria-label]="'Remove ' + f.name" title="Remove" class="w-8 h-8 grid place-items-center text-on-surface-variant hover:text-error hover:bg-error/5 rounded-lg opacity-60 group-hover:opacity-100 focus:opacity-100 transition-opacity">
-                <span aria-hidden="true" class="material-symbols-outlined icon-sm">delete</span>
-              </button>
-              @if (f.rangeError) {
-                <p [id]="'merge-range-' + f.key" class="basis-full text-label-md text-error" aria-live="polite">{{ f.rangeError }}</p>
-              }
-            </div>
-          }
-        </div>
-        <div class="bg-surface-container-low px-4 py-3 border-t border-outline-variant flex justify-center">
-          <button (click)="addFiles()" class="text-primary font-bold flex items-center gap-2 hover:bg-primary/5 px-4 py-2 rounded-lg transition-colors text-body-md">
-            <span aria-hidden="true" class="material-symbols-outlined icon-sm">add_circle</span> Add more files
-          </button>
-        </div>
-      </div>
-    }
-
-    <div tool-options class="space-y-6">
-      <section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-4">
-        <h2 class="text-headline-md">Summary</h2>
-        <div class="space-y-2">
-          <div class="flex justify-between text-body-md"><span class="text-on-surface-variant">Input</span><span class="font-medium">{{ okFiles().length }} files</span></div>
-          <div class="flex justify-between text-body-md"><span class="text-on-surface-variant">Pages</span><span class="font-medium font-mono-sm">{{ totalPages() }}</span></div>
-          <div class="flex justify-between text-body-md"><span class="text-on-surface-variant">Total size</span><span class="font-medium font-mono-sm">{{ fmtBytes(totalSize()) }}</span></div>
-        </div>
-        <div class="pt-3 border-t border-outline-variant space-y-2">
-          <label for="merge-name" class="block text-label-md text-on-surface-variant">Output filename</label>
-          <div class="relative">
-            <input id="merge-name" [value]="outputName()" (input)="outputName.set($any($event.target).value)"
-                   [placeholder]="suggestedName()" type="text"
-                   class="w-full px-3 py-2 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary pr-10 bg-surface text-body-md" />
-            <span class="absolute right-3 top-2 text-on-surface-variant text-label-md">.pdf</span>
+    @if (!files().length) {
+      <app-file-drop-zone title="Drag and drop PDFs here" icon="upload_file"
+                          [active]="dropActive()" (choose)="addFiles()" />
+    } @else {
+      <section class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="font-bold">Files to combine ({{ files().length }})</h2>
+            <span class="workspace-badge">{{ totalPages() }} pages</span>
           </div>
+          <button type="button" class="workspace-text-button" (click)="clearAll()">Clear all</button>
         </div>
-        <label class="flex items-center gap-3 cursor-pointer pt-2">
-          <input type="checkbox" [checked]="optimize()" (change)="optimize.set($any($event.target).checked)" class="rounded accent-primary h-5 w-5 border-outline-variant" />
-          <span>
-            <span class="block font-medium text-on-surface text-body-md">Optimise output size</span>
-            <span class="block text-label-md text-on-surface-variant">Recompress the merged file</span>
-          </span>
-        </label>
+        @for (f of files(); track f.key; let i = $index) {
+          <div [appReorderItem]="i" [appReorderTotal]="files().length" (appReorder)="onReorder($event)"
+               tabindex="0" [attr.aria-label]="f.name" class="workspace-file-row"
+               [class.border-error]="f.error || f.rangeError">
+            <span aria-hidden="true" class="material-symbols-outlined icon-sm text-outline">drag_indicator</span>
+            <span class="workspace-file-glyph">
+              <span aria-hidden="true" class="material-symbols-outlined icon-sm">picture_as_pdf</span>
+            </span>
+            <div class="flex-1 min-w-[5rem]">
+              <p class="truncate font-semibold" [title]="f.name">{{ f.name }}</p>
+              <p class="text-body-sm" [class.text-error]="f.error" [class.text-text-muted]="!f.error">{{ f.error || fileMeta(f) }}</p>
+            </div>
+            <label class="flex items-center gap-2 text-body-sm">
+              Pages
+              <input type="text" class="workspace-field w-16 font-mono-sm" placeholder="All"
+                     [value]="f.range" (input)="setRange(i, $any($event.target).value)"
+                     [disabled]="!!f.error" [attr.aria-invalid]="!!f.rangeError"
+                     [attr.aria-describedby]="f.rangeError ? 'merge-range-' + f.key : null"
+                     [attr.aria-label]="'Page range for ' + f.name" />
+            </label>
+            <button type="button" class="workspace-icon" (click)="onReorder({from: i, to: i - 1})"
+                    [disabled]="i === 0" [attr.aria-label]="'Move ' + f.name + ' up'" title="Move up">
+              <span aria-hidden="true" class="material-symbols-outlined icon-sm">arrow_upward</span>
+            </button>
+            <button type="button" class="workspace-icon workspace-remove" (click)="remove(i)"
+                    [attr.aria-label]="'Remove ' + f.name" title="Remove">
+              <span aria-hidden="true" class="material-symbols-outlined icon-sm">close</span>
+            </button>
+            @if (f.rangeError) {
+              <p [id]="'merge-range-' + f.key" class="basis-full text-body-sm text-error" aria-live="polite">{{ f.rangeError }}</p>
+            }
+          </div>
+        }
+        <p class="text-body-sm text-text-muted">Drag to reorder, or focus a row and press Ctrl/⌘ + ↑ or ↓.</p>
       </section>
 
-      <div class="info-box">
-        <span aria-hidden="true" class="material-symbols-outlined text-primary icon-sm">lightbulb</span>
-        <p class="text-body-sm">Looking for split? Head to <span class="font-bold">Split &amp; extract</span> — pick pages, or divide the file by size or bookmarks.</p>
+      <div>
+        <label for="merge-name" class="mb-1.5 block font-semibold">Output name</label>
+        <div class="relative">
+          <input id="merge-name" class="workspace-field w-full pr-10" type="text" [value]="outputName()"
+                 (input)="outputName.set($any($event.target).value)" [placeholder]="suggestedName()" />
+          <span class="absolute right-3 top-2 text-body-sm text-text-muted">.pdf</span>
+        </div>
       </div>
-    </div>
+    }
 
-    <div tool-summary class="min-w-0">
-      <p>{{ okFiles().length }} files · {{ totalPages() }} pages · {{ fmtBytes(totalSize()) }}</p>
-      <p class="text-label-md break-all">
-        <span class="font-bold">Save to</span>
-        @if (jobFolder() || (!asksForFolder() && outputFolder())) {
-          {{ jobFolder() || outputFolder() }}
-        } @else if (asksForFolder()) {
-          Choose a folder when you run
-        } @else {
-          Default output folder
+    <section tool-options class="workspace-card space-y-3">
+      <p class="workspace-kicker">Before you run</p>
+      <h2 class="font-bold">Output preview</h2>
+      <div class="workspace-destination">
+        <span aria-hidden="true" class="material-symbols-outlined icon-sm">folder_open</span>
+        <span class="min-w-0 break-all">Save to {{ jobFolder() || (asksForFolder() ? 'a folder you choose' : outputFolder() || 'Documents/PDF Toolbox') }}</span>
+      </div>
+      <button type="button" (click)="changeJobFolder()" [disabled]="preparing()" class="workspace-text-button text-primary">Change for this job</button>
+      <label class="flex items-center gap-2 text-body-sm">
+        <input type="checkbox" class="accent-primary" [checked]="optimize()" (change)="optimize.set($any($event.target).checked)" />
+        Optimise output size
+      </label>
+      <div class="workspace-readiness" [class.workspace-ready]="canRun()">
+        <p class="font-bold">{{ canRun() ? 'Ready to merge' : okFiles().length < 2 ? 'Add at least two PDFs' : preparing() ? 'Preparing merge…' : 'Check page ranges' }}</p>
+        @if (okFiles().length) {
+          <p class="break-all text-body-sm text-text-muted">{{ outputFilename() }}</p>
+          <p class="text-body-sm text-text-muted">{{ okFiles().length }} files · {{ totalPages() }} pages</p>
         }
-        <button type="button" (click)="changeJobFolder()" [disabled]="preparing()" class="ml-2 min-h-6 text-primary underline">Change for this job</button>
-      </p>
-      @if (okFiles().length) {
-        <p class="text-label-md break-all">{{ outputFilename() }}</p>
-      }
-    </div>
-    <div tool-actions>
-      <button (click)="process()" [disabled]="!canRun()" class="btn-action">
-        <span aria-hidden="true" class="material-symbols-outlined icon-sm">call_merge</span> Merge PDFs
-      </button>
-    </div>
+      </div>
+    </section>
+
+    <p tool-summary class="flex items-center gap-2 text-body-sm">
+      <span aria-hidden="true" class="material-symbols-outlined icon-sm">info</span>
+      Selected files stay on your device.
+    </p>
+    <button type="button" tool-actions (click)="process()" [disabled]="!canRun()" class="btn-action">
+      <span aria-hidden="true" class="material-symbols-outlined icon-sm">call_merge</span> Merge PDFs
+      <kbd aria-hidden="true" class="workspace-shortcut">Ctrl/⌘ + Enter</kbd>
+    </button>
   </app-tool-page>
 } @else {
   <app-process-status [stage]="runner.stage() === 'processing' ? 'processing' : runner.stage() === 'done' ? 'done' : 'error'"

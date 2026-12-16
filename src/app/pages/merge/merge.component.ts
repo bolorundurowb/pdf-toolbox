@@ -10,7 +10,6 @@ import { ProcessStatusComponent } from '../../shared/process-status.component';
 import { DropOverlayComponent } from '../../shared/drop-overlay.component';
 import { ToolPageComponent } from '../../shared/tool-page.component';
 import { FileDropZoneComponent } from '../../shared/file-drop-zone.component';
-import { PageThumbComponent } from '../../shared/page-thumb.component';
 import { PDF_FILE, useFileDrop } from '../../core/file-drop';
 import { useShortcuts } from '../../core/shortcuts';
 import { mergeSuggestion, outputBase } from '../../core/output-names';
@@ -35,7 +34,7 @@ interface MergeItem extends InputFile {
   selector: 'app-merge',
   imports: [
     ProcessStatusComponent, ReorderItemDirective, DropOverlayComponent,
-    ToolPageComponent, FileDropZoneComponent, PageThumbComponent,
+    ToolPageComponent, FileDropZoneComponent,
   ],
   templateUrl: './merge.component.html',
 })
@@ -56,7 +55,6 @@ export class MergeComponent implements OnInit {
   });
 
   readonly okFiles = computed(() => this.files().filter((f) => !f.error));
-  readonly totalSize = computed(() => this.okFiles().reduce((a, f) => a + f.size, 0));
   readonly totalPages = computed(() => this.okFiles().reduce((a, f) => a + this.pagesFor(f).length, 0));
   readonly preparing = signal(false);
   readonly canRun = computed(() => !this.preparing() && this.okFiles().length >= 2 && this.okFiles().every((f) => !f.rangeError));

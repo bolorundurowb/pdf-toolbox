@@ -8,11 +8,13 @@ import { OpenFilesService } from '../../core/open-files.service';
 import { RecentInputsService } from '../../core/recent-inputs.service';
 import { SettingsService } from '../../core/settings.service';
 import { useFileDrop } from '../../core/file-drop';
+import { useShortcuts } from '../../core/shortcuts';
 import { routerPaths } from '../../core/tool-nav';
 import { FileDropZoneComponent } from '../../shared/file-drop-zone.component';
 import { DropOverlayComponent } from '../../shared/drop-overlay.component';
 
 interface ToolLink {
+  hint: string;
   label: string;
   icon: string;
   route: string;
@@ -51,16 +53,20 @@ export class DashboardComponent implements OnInit {
     return paths.includes(this.selectedPdf()) ? this.selectedPdf() : paths[0];
   });
 
+  readonly greeting = dashboardGreeting();
+  readonly showAllTools = signal(false);
+  readonly visibleTools = computed(() => this.showAllTools() ? this.tools : this.tools.slice(0, 6));
+
   readonly tools: ToolLink[] = [
-    { label: 'Image to PDF', icon: 'image', route: '/images' },
-    { label: 'Merge', icon: 'call_merge', route: '/merge' },
-    { label: 'Organise', icon: 'reorder', route: '/organize' },
-    { label: 'Split & extract', icon: 'article', route: '/extract' },
-    { label: 'Fill & Sign', icon: 'edit_document', route: '/fill' },
-    { label: 'Convert', icon: 'transform', route: '/convert' },
-    { label: 'Compress', icon: 'compress', route: '/compress' },
-    { label: 'Security', icon: 'security', route: '/security' },
-    { label: 'Metadata', icon: 'info', route: '/metadata' },
+    { label: 'Image to PDF', icon: 'image', route: '/images', hint: 'Create a PDF from images' },
+    { label: 'Merge', icon: 'call_merge', route: '/merge', hint: 'Combine files in order' },
+    { label: 'Organise', icon: 'reorder', route: '/organize', hint: 'Reorder, rotate, and edit pages' },
+    { label: 'Split & extract', icon: 'article', route: '/extract', hint: 'Split files or extract content' },
+    { label: 'Fill & Sign', icon: 'edit_document', route: '/fill', hint: 'Fill forms and place marks' },
+    { label: 'Convert', icon: 'transform', route: '/convert', hint: 'PDF to editable Word' },
+    { label: 'Compress', icon: 'compress', route: '/compress', hint: 'Reduce file size' },
+    { label: 'Security', icon: 'security', route: '/security', hint: 'Add or remove a password' },
+    { label: 'Metadata', icon: 'info', route: '/metadata', hint: 'Edit document properties' },
   ];
 
   readonly pdfTools: ToolChoice[] = [
@@ -92,6 +98,7 @@ export class DashboardComponent implements OnInit {
     public readonly recents: RecentInputsService,
     private readonly router: Router,
   ) {
+    useShortcuts({ onOpen: () => void this.askForChoose(), enabled: () => true });
     effect(() => {
       const paths = this.openFiles.pending();
       if (paths.length > 0) this.addPending(this.openFiles.take());
@@ -130,6 +137,10 @@ export class DashboardComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  toggleToolDirectory(): void {
+    this.showAllTools.update((expanded) => !expanded);
   }
 
   open(f: RecentFile | { path: string }): void {
@@ -197,4 +208,11 @@ export class DashboardComponent implements OnInit {
 
 function isImagePath(path: string): boolean {
   return DROP_ACCEPT.test(path) && !/\.pdf$/i.test(path);
+}
+
+function dashboardGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
 }

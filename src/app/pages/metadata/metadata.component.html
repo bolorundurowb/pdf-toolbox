@@ -1,5 +1,5 @@
 @if (runner.stage() === 'idle') {
-  <app-tool-page title="Metadata" description="View and edit a PDF's document properties.">
+  <app-tool-page category="Properties" title="Metadata" description="View and edit a PDF's document properties.">
     @if (!file()) {
       <app-file-drop-zone
         title="Choose a PDF"

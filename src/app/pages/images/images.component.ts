@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { TitleCasePipe } from '@angular/common';
 import { PdfService } from '../../core/pdf.service';
 import { FileSelectionService } from '../../core/files';
 import { createRunner } from '../../core/runner';
@@ -29,7 +29,7 @@ interface ImageItem extends InputFile {
   selector: 'app-images',
   imports: [
     ProcessStatusComponent, ReorderItemDirective, DropOverlayComponent,
-    ToolPageComponent, FileDropZoneComponent,
+    ToolPageComponent, FileDropZoneComponent, TitleCasePipe,
   ],
   templateUrl: './images.component.html',
 })
@@ -46,10 +46,6 @@ export class ImagesComponent implements OnInit {
     onDrop: (paths) => void this.ingestFrom(paths),
     enabled: () => this.runner.stage() === 'idle',
   });
-
-  /** Number of grid columns currently visible. Kept close to the container layout
-   *  so Ctrl/Cmd + up/down move a full row. */
-  readonly columns = signal(3);
 
   // Options
   readonly pageSize = signal<ImagePageSize>('a4');
@@ -73,8 +69,9 @@ export class ImagesComponent implements OnInit {
 
   readonly okFiles = computed(() => this.files().filter((f) => !f.error));
   readonly totalSize = computed(() => this.okFiles().reduce((a, f) => a + f.size, 0));
-  readonly heading = computed(() => `Uploaded images (${this.files().length})`);
   readonly canRun = computed(() => this.okFiles().length > 0);
+  readonly outputFolder = signal('');
+  readonly asksForFolder = computed(() => this.settings.settings().askEveryTime);
   readonly suggestedName = computed(() => imagesSuggestion(this.okFiles()));
 
   constructor(
@@ -83,7 +80,6 @@ export class ImagesComponent implements OnInit {
     private readonly settings: SettingsService,
     private readonly recents: RecentInputsService,
   ) {
-    this.syncColumns();
     useShortcuts({
       onOpen: () => void this.addFiles(),
       onRun: () => void this.convert(),
@@ -93,12 +89,9 @@ export class ImagesComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.settings.outputDir().then((path) => this.outputFolder.set(path)).catch(() => {});
     const paths = routerPaths().filter((path) => IMAGE_FILE.test(path));
     if (paths.length > 0) await this.ingestFrom(paths);
-  }
-
-  thumb(path: string): string {
-    return convertFileSrc(path);
   }
 
   async addFiles(): Promise<void> {
@@ -118,7 +111,6 @@ export class ImagesComponent implements OnInit {
     if (!added.length) return;
     this.files.update((current) => [...current, ...added]);
     this.recents.remember(added);
-    this.syncColumns();
   }
 
   remove(i: number): void {
@@ -132,11 +124,6 @@ export class ImagesComponent implements OnInit {
 
   onReorder(event: ReorderEvent): void {
     this.files.update((cur) => applyReorder(cur, event));
-  }
-
-  private syncColumns(): void {
-    const w = window.innerWidth;
-    this.columns.set(w >= 1180 ? 3 : w >= 900 ? 2 : 1);
   }
 
   metaOf(f: InputFile): string {
