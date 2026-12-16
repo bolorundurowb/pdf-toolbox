@@ -1,13 +1,14 @@
 @if (runner.stage() === 'idle') {
   <app-tool-page title="Merge PDFs" description="Combine several documents into one, in the order you choose.">
-    <app-file-drop-zone
-      title="Drag and drop PDFs here"
-      hint="or browse files from your computer"
-      icon="cloud_upload"
-      [active]="dropActive()"
-      [compact]="files().length > 0"
-      (choose)="addFiles()"
-    />
+    @if (files().length === 0) {
+      <app-file-drop-zone
+        title="Drag and drop PDFs here"
+        hint="or browse files from your computer"
+        icon="cloud_upload"
+        [active]="dropActive()"
+        (choose)="addFiles()"
+      />
+    }
 
     @if (files().length > 0) {
       <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
@@ -39,7 +40,7 @@
                 <input type="text" [value]="f.range" (input)="setRange(i, $any($event.target).value)"
                        [disabled]="!!f.error" [attr.aria-invalid]="!!f.rangeError"
                        [attr.aria-describedby]="f.rangeError ? 'merge-range-' + f.key : null" placeholder="All pages" [attr.aria-label]="'Page range for ' + f.name"
-                       class="w-32 px-2 py-1.5 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono-sm bg-surface text-body-md" />
+                       class="w-32 px-2 py-1.5 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono-sm bg-surface text-body-md placeholder:font-sans placeholder:text-on-surface-variant" />
               </label>
               <button (click)="remove(i)" [attr.aria-label]="'Remove ' + f.name" title="Remove" class="w-8 h-8 grid place-items-center text-on-surface-variant hover:text-error hover:bg-error/5 rounded-lg opacity-60 group-hover:opacity-100 focus:opacity-100 transition-opacity">
                 <span aria-hidden="true" class="material-symbols-outlined icon-sm">delete</span>
