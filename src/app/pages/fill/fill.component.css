@@ -1,0 +1,173 @@
+.fill-editor {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.fill-editor[hidden] {
+  display: none;
+}
+
+.fill-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
+  background: rgb(127 127 127 / 12%);
+}
+
+.fill-tools {
+  flex: 0 0 clamp(13rem, 26%, 19rem);
+  min-height: 0;
+  overflow: auto;
+  border-inline-start: 1px solid rgb(var(--outline-variant));
+}
+
+.fill-sheet {
+  position: relative;
+  overflow: hidden;
+  margin-inline: auto;
+  background: white;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.fill-artwork,
+.fill-click-surface {
+  position: absolute;
+  inset: 0;
+}
+
+.fill-click-surface {
+  pointer-events: none;
+}
+
+.fill-click-surface.active {
+  z-index: 2;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.fill-placement {
+  position: absolute;
+  z-index: 1;
+  outline: 1px solid transparent;
+}
+
+.fill-placement:hover,
+.fill-placement.selected {
+  outline-color: #2460b8;
+}
+
+.fill-move {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: move;
+  touch-action: none;
+}
+
+.fill-move img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.fill-resize {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #2460b8;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.fill-button {
+  @apply rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-label-md text-on-surface
+    transition-colors enabled:hover:border-primary enabled:hover:bg-primary/5 disabled:opacity-[.45];
+}
+
+.fill-button[aria-pressed="true"] {
+  @apply border-primary bg-primary/10 text-primary;
+}
+
+.fill-input {
+  @apply block w-full rounded-lg border border-outline-variant bg-surface px-3 py-1.5 text-body-md text-on-surface;
+}
+
+.fill-move:focus-visible,
+.fill-resize:focus-visible {
+  outline: 2px solid #2460b8;
+  outline-offset: 2px;
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  color: #17243a;
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer section {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer :is(input, textarea, select) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 2px;
+  margin: 0;
+  border: 1px solid #527fa4;
+  background-color: rgb(149 195 238 / 20%);
+  font-family: Arial, sans-serif;
+  color: #17243a;
+  pointer-events: auto;
+  color-scheme: light;
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer :is(input, textarea, select):focus-visible {
+  outline: 2px solid #2460b8;
+}
+
+:host ::ng-deep .fill-artwork .annotationLayer input[type="checkbox"],
+:host ::ng-deep .fill-artwork .annotationLayer input[type="radio"] {
+  appearance: auto;
+  accent-color: #2460b8;
+  vertical-align: top;
+}
+
+@media (max-width: 650px) {
+  .fill-editor {
+    flex-direction: column;
+  }
+
+  .fill-tools {
+    flex: 0 1 auto;
+    max-height: 38%;
+    border-inline-start: none;
+    border-top: 1px solid rgb(var(--outline-variant));
+  }
+}

@@ -20,6 +20,8 @@ tauri-plugin-fs = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+base64 = "0.22"
+tempfile = "3"
 
 # PDF + image processing (all local, no network).
 # Page rasterisation and text extraction happen in the frontend via pdf.js, so

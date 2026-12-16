@@ -37,8 +37,7 @@ Results go to **Documents/PDF Toolbox** by default. In **Settings**, you can cha
 | **Compress** | Reduce file size with a compression preset. You can also convert pages to grayscale or remove metadata. |
 | **Security** | Add password protection or remove it using the current password. |
 | **Metadata** | View and edit the title, author, subject, keywords, and creator. |
-
-**Fill & Sign** is in development. It lets you fill interactive forms, place text and marks on pages, and reuse signature images stored on your computer.
+| **Fill & Sign** | Complete interactive PDF forms, add text, dates, marks, or signature images, and save a copy. Save signature images on your computer to reuse them. |
 
 ## Privacy
 

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-function pdf(pages) {
+function pdf(pages, form = false) {
   const objects = [];
   const pageIds = pages.map((_, i) => 4 + i * 2);
   const fontId = 3;
@@ -25,6 +25,31 @@ function pdf(pages) {
     objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`;
     objects[contentId] = `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`;
   });
+
+  if (form) {
+    const pageId = pageIds[0];
+    const firstField = objects.length;
+    const widgets = [
+      '/FT /Tx /T (Full name) /Rect [72 665 270 689] /V ()',
+      '/FT /Btn /T (Agreed) /Rect [72 625 90 643] /V /Off /AS /Off',
+      '/FT /Ch /Ff 131072 /T (Region) /Rect [72 581 220 605] /Opt [(North) (South)] /V (North)',
+    ];
+    const ids = widgets.map((_, index) => `${firstField + index} 0 R`).join(' ');
+    const formId = firstField + widgets.length;
+    const on = formId + 1;
+    const off = formId + 2;
+    const appearances = ` /AP << /N << /Yes ${on} 0 R /Off ${off} 0 R >> >>`;
+    widgets.forEach((widget, index) => {
+      objects.push(`<< /Type /Annot /Subtype /Widget /F 4 /P ${pageId} 0 R ${widget}${index === 1 ? appearances : ''} >>`);
+    });
+    objects.push(`<< /Fields [${ids}] /DA (/F1 12 Tf 0 g) /DR << /Font << /F1 ${fontId} 0 R >> >> >>`);
+    for (const stream of ['2 9 m 7 4 l 16 15 l S', '']) {
+      objects.push(`<< /Type /XObject /Subtype /Form /BBox [0 0 18 18] /Resources << >> /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    }
+    objects[1] = objects[1].replace(/ >>$/, ` /AcroForm ${formId} 0 R >>`);
+    objects[pageId] = objects[pageId].replace(/ >>$/, ` /Annots [${ids}] >>`);
+    objects[pageIds[1]] = objects[pageIds[1]].replace(/ >>$/, ' /Rotate 90 /CropBox [40 70 550 800] >>');
+  }
 
   let out = '%PDF-1.4\n';
   const offsets = [0];
@@ -90,6 +115,7 @@ writeFileSync(join(here, 'notes.pdf'), pdf([
   'Meeting notes',
   'Attendees agreed to revisit the schedule in two weeks.',
 ]));
+writeFileSync(join(here, 'fill-form.pdf'), pdf(['Fillable form', 'Rotated and cropped page'], true));
 writeFileSync(join(here, 'scan.png'), png(480, 320, [30, 90, 160]));
 writeFileSync(join(here, 'photo.png'), png(320, 480, [20, 140, 120]));
 console.log('fixtures written to', here);

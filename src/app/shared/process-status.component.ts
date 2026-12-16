@@ -49,6 +49,7 @@ export class ProcessStatusComponent {
     { route: '/compress', label: 'Compress' },
     { route: '/organize', label: 'Organise' },
     { route: '/extract', label: 'Split & extract' },
+    { route: '/fill', label: 'Fill & Sign' },
     { route: '/convert', label: 'Convert' },
     { route: '/security', label: 'Security' },
     { route: '/metadata', label: 'Metadata' },
