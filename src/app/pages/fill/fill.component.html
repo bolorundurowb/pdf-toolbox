@@ -1,0 +1,114 @@
+<div class="flex flex-col h-full min-h-0">
+  <header class="px-6 pt-6 pb-4 shrink-0">
+    <h1 class="text-headline-lg text-on-surface">Fill &amp; Sign</h1>
+    <p class="text-body-md text-on-surface-variant mt-1">Fill form fields or add text, dates, checkmarks, and a signature.</p>
+  </header>
+
+  @if (error()) {
+    <p role="alert" class="mx-6 mb-3 rounded-lg bg-error/10 p-3 text-error">{{ error() }}</p>
+  }
+  @if (result()) {
+    <div role="status" class="info-box mx-6 mb-3">
+      <span class="min-w-0 break-all">Saved {{ result().split('/').pop()?.split('\\').pop() }}</span>
+      <button type="button" class="fill-button" (click)="revealCopy()">Show in folder</button>
+    </div>
+  }
+  @if (busy()) {
+    <p role="status" class="mx-6 mb-2 text-body-sm text-on-surface-variant">Working…</p>
+  }
+
+  @if (!source()) {
+    <div class="px-6">
+      <app-file-drop-zone title="Open PDF" hint="Drop a PDF here, or choose one from your computer"
+        icon="description" [active]="dropActive()" (choose)="choose()" />
+    </div>
+  } @else {
+    <div class="flex flex-wrap items-center gap-2 border-y border-outline-variant bg-surface-container-low px-6 py-2">
+      <span class="mr-auto min-w-0 max-w-full truncate text-label-md text-on-surface" [title]="name()">{{ name() }}</span>
+      <button type="button" class="fill-button" (click)="choose()" [disabled]="busy()">Open PDF</button>
+      <button type="button" class="fill-button" aria-label="Previous page" (click)="navigate(page() - 1)" [disabled]="busy() || page() <= 1">Previous</button>
+      <span class="text-body-sm" aria-live="polite">Page {{ page() }} of {{ pageCount() }}</span>
+      <button type="button" class="fill-button" aria-label="Next page" (click)="navigate(page() + 1)" [disabled]="busy() || page() >= pageCount()">Next</button>
+      <button type="button" class="fill-button" aria-label="Zoom out" (click)="navigate(page(), zoom() - 0.25)" [disabled]="busy() || zoom() <= 0.5">−</button>
+      <span class="text-body-sm" aria-label="Zoom level">{{ zoom() * 100 }}%</span>
+      <button type="button" class="fill-button" aria-label="Zoom in" (click)="navigate(page(), zoom() + 0.25)" [disabled]="busy() || zoom() >= 2">+</button>
+    </div>
+  }
+
+  <div class="fill-editor" [hidden]="!source()">
+    <div class="fill-scroll custom-scrollbar">
+      <div #sheet class="fill-sheet" [class.placing]="readyToPlace()" [attr.inert]="busy() ? '' : null"
+        role="region" aria-label="PDF page" data-testid="fill-page"
+        [style.width.px]="(viewport()?.width ?? 0) * scale()"
+        [style.height.px]="(viewport()?.height ?? 0) * scale()">
+        <div class="fill-artwork" #artwork></div>
+        <div class="fill-click-surface" [class.active]="readyToPlace()" (click)="place($event)"></div>
+        @for (item of current(); track item.id) {
+          <div class="fill-placement" [class.selected]="selected() === item.id"
+            [style.left.px]="item.x * scale()" [style.top.px]="item.y * scale()"
+            [style.width.px]="item.width * scale()" [style.height.px]="item.height * scale()">
+            <button type="button" class="fill-move" [attr.aria-label]="'Move ' + labels[item.kind]"
+              (focus)="selected.set(item.id)" (click)="selected.set(item.id)"
+              (pointerdown)="startGesture($event, item)" (pointermove)="moveGesture($event)"
+              (pointerup)="endGesture($event)" (pointercancel)="endGesture($event, true)"
+              (keydown)="handlePlacementKey($event, item)">
+              <img [src]="item.dataUrl" alt="" draggable="false">
+            </button>
+            @if (selected() === item.id) {
+              <button type="button" class="fill-resize" [attr.aria-label]="'Resize ' + labels[item.kind]"
+                (pointerdown)="startGesture($event, item, true)" (pointermove)="moveGesture($event)"
+                (pointerup)="endGesture($event)" (pointercancel)="endGesture($event, true)"
+                (keydown)="handlePlacementKey($event, item, true)"></button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    @if (source()) {
+      <aside class="fill-tools space-y-4 p-4">
+        <h2 class="text-headline-md text-on-surface">Add to page</h2>
+        @if (xfa()) {
+          <p class="text-body-sm">This document uses XFA fields, which this editor cannot fill directly. Use the placement tools to add information to the page.</p>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="fill-button" [attr.aria-pressed]="tool() === 'text'" (click)="selectTool('text')" [disabled]="busy()">Text</button>
+          <button type="button" class="fill-button" [attr.aria-pressed]="tool() === 'date'" (click)="selectTool('date')" [disabled]="busy()">Date</button>
+          <button type="button" class="fill-button" [attr.aria-pressed]="tool() === 'checkmark'" (click)="selectTool('checkmark')" [disabled]="busy()">Checkmark</button>
+          <button type="button" class="fill-button" [attr.aria-pressed]="tool() === 'signature'" (click)="selectTool('signature')" [disabled]="busy()">Signature</button>
+        </div>
+        @switch (tool()) {
+          @case ('text') {
+            <label class="block text-label-md">Text to place
+              <input class="fill-input mt-1" type="text" maxlength="250" [value]="text()" (input)="text.set($any($event.target).value)">
+            </label>
+          }
+          @case ('date') {
+            <label class="block text-label-md">Date to place
+              <input class="fill-input mt-1" type="date" [value]="date()" (input)="date.set($any($event.target).value)">
+            </label>
+          }
+          @case ('signature') {
+            <app-signature-library (signatureSelected)="chooseSignature($event)" />
+          }
+        }
+        @if (readyToPlace()) {
+          <p class="text-body-sm" role="status">Click the page to place the {{ labels[tool()!].toLowerCase() }}.</p>
+          <button type="button" class="fill-button" (click)="place()" [disabled]="busy()">Place at page center</button>
+        } @else if (selected()) {
+          <p class="text-body-sm">Drag to move or resize. Use arrow keys to move and Shift with arrow keys to resize.</p>
+          <button type="button" class="fill-button" (click)="deleteSelected()" [disabled]="busy()">Remove selected</button>
+        } @else if (!tool()) {
+          <p class="text-body-sm text-on-surface-variant">Click a form field to edit it, or choose an item to add.</p>
+        }
+      </aside>
+    }
+  </div>
+
+  @if (source()) {
+    <footer class="flex shrink-0 items-center justify-end gap-3 border-t border-outline-variant bg-surface-container-low px-6 py-3">
+      <button type="button" class="fill-button" (click)="undo()" [disabled]="busy() || !hasUndo()">Undo</button>
+      <button type="button" class="btn-action" (click)="saveCopy()" [disabled]="busy() || !canSave()">Save a Copy</button>
+    </footer>
+  }
+</div>
+<app-drop-overlay [active]="dropActive()" label="Drop a PDF to fill and sign" />

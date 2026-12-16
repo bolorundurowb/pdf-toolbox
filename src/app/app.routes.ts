@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import type { FillComponent } from './pages/fill/fill.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -16,6 +17,11 @@ export const routes: Routes = [
   },
   // Splitting moved to Extract; keep old deep links working.
   { path: 'merge-split', redirectTo: 'merge' },
+  {
+    path: 'fill',
+    loadComponent: () => import('./pages/fill/fill.component').then((m) => m.FillComponent),
+    canDeactivate: [(component: FillComponent) => component.confirmDiscard()],
+  },
   {
     path: 'compress',
     loadComponent: () => import('./pages/compress/compress.component').then((m) => m.CompressComponent),

@@ -1,0 +1,80 @@
+<section class="space-y-3" aria-label="Signature library">
+    <button type="button" class="btn-action" [disabled]="busy()" (click)="importImage()">
+        <span aria-hidden="true" class="material-symbols-outlined icon-sm">upload</span>
+        Import signature image
+    </button>
+    <p class="text-label-md text-on-surface-variant">PNG or JPEG</p>
+
+    @if (error()) {
+        <p class="text-label-md text-error" role="alert">{{ error() }}</p>
+    }
+
+    @if (pending(); as image) {
+        <div class="space-y-3 rounded-lg border border-outline-variant p-3">
+            <div class="flex h-24 items-center justify-center rounded bg-white p-2">
+                <img class="max-h-full max-w-full object-contain" [src]="image.dataUrl" alt="Imported signature preview" />
+            </div>
+            <button type="button" class="rounded-lg border border-outline-variant px-3 py-2 text-label-md hover:bg-surface-container disabled:opacity-50"
+                    [disabled]="busy()" (click)="use(image)">Use once</button>
+            <label class="block space-y-1">
+                <span class="text-label-md">Signature name</span>
+                <input #newName type="text" maxlength="80" class="w-full rounded-lg border border-outline-variant bg-surface px-2 py-1.5 text-body-md"
+                       [disabled]="busy()" [value]="name()" (input)="name.set(newName.value)" />
+            </label>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="rounded-lg border border-outline-variant px-3 py-2 text-label-md hover:bg-surface-container disabled:opacity-50"
+                        [disabled]="busy() || !name().trim()" (click)="save(image)">Save on this device</button>
+                <button type="button" class="rounded-lg px-3 py-2 text-label-md hover:bg-surface-container disabled:opacity-50"
+                        [disabled]="busy()" (click)="pending.set(null)">Cancel</button>
+            </div>
+        </div>
+    }
+
+    @if (saved().length) {
+        <h3 class="text-body-md font-semibold">Saved signatures</h3>
+        <ul class="space-y-2">
+            @for (signature of saved(); track signature.id) {
+                <li class="space-y-2 rounded-lg border border-outline-variant p-2">
+                    <div class="flex h-14 items-center justify-center rounded bg-white p-1">
+                        <img class="max-h-full max-w-full object-contain" [src]="signature.dataUrl" alt="" />
+                    </div>
+                    <p class="break-words text-body-md">{{ signature.name }}</p>
+
+                    @if (editing() === signature.id) {
+                        <label class="block space-y-1">
+                            <span class="text-label-md">Signature name</span>
+                            <input #renamed type="text" maxlength="80"
+                                   class="w-full rounded-lg border border-outline-variant bg-surface px-2 py-1.5 text-body-md"
+                                   [disabled]="busy()" [value]="editedName()" (input)="editedName.set(renamed.value)"
+                                   (keydown.enter)="rename(signature)" />
+                        </label>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" class="rounded px-2 py-1 text-label-md text-primary hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy() || !editedName().trim()" (click)="rename(signature)">Save name</button>
+                            <button type="button" class="rounded px-2 py-1 text-label-md hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy()" (click)="editing.set(null)">Cancel</button>
+                        </div>
+                    } @else if (deleting() === signature.id) {
+                        <p class="text-label-md">Delete this saved signature?</p>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" class="rounded px-2 py-1 text-label-md text-error hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy()" (click)="delete(signature)">Delete signature</button>
+                            <button type="button" class="rounded px-2 py-1 text-label-md hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy()" (click)="deleting.set(null)">Cancel</button>
+                        </div>
+                    } @else {
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" class="rounded px-2 py-1 text-label-md text-primary hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy()" [attr.aria-label]="'Use ' + signature.name" (click)="use(signature)">Use</button>
+                            <button type="button" class="rounded px-2 py-1 text-label-md hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy()" [attr.aria-label]="'Rename ' + signature.name" (click)="startRename(signature)">Rename</button>
+                            <button type="button" class="rounded px-2 py-1 text-label-md text-error hover:bg-surface-container disabled:opacity-50"
+                                    [disabled]="busy()" [attr.aria-label]="'Delete ' + signature.name"
+                                    (click)="deleting.set(signature.id); editing.set(null)">Delete</button>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

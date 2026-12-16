@@ -74,6 +74,34 @@ async fn estimate_compression(paths: Vec<String>, options: CompressOptions) -> R
 }
 
 #[tauri::command]
+async fn has_pdf_signatures(path: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || pdf::fill::has_pdf_signatures(path.as_ref()))
+        .await
+        .map_err(|e| format!("Task failed: {e}"))?
+}
+
+#[tauri::command]
+async fn fill_and_sign_pdf(
+    source_path: String,
+    output_path: String,
+    edited_pdf: Option<Vec<u8>>,
+    placements: Vec<pdf::fill::Placement>,
+    allow_invalidating_signatures: bool,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        pdf::fill::save(
+            source_path.as_ref(),
+            output_path.as_ref(),
+            edited_pdf,
+            placements,
+            allow_invalidating_signatures,
+        )
+    })
+    .await
+    .map_err(|e| format!("Task failed: {e}"))?
+}
+
+#[tauri::command]
 async fn encrypt_pdfs(
     paths: Vec<String>,
     options: SecurityOptions,
@@ -198,6 +226,13 @@ pub fn run() {
             split_pdf,
             compress_pdfs,
             estimate_compression,
+            has_pdf_signatures,
+            fill_and_sign_pdf,
+            pdf::signatures::signature_import,
+            pdf::signatures::signatures_list,
+            pdf::signatures::signature_save,
+            pdf::signatures::signature_rename,
+            pdf::signatures::signature_delete,
             encrypt_pdfs,
             decrypt_pdfs,
             get_metadata,

@@ -71,31 +71,33 @@ export class PdfRenderService implements OnDestroy {
     let doc = this.docs.get(path);
     if (doc) return doc;
 
-    doc = (async () => {
-      const pdfjs = await this.pdfjs();
-      const bytes = await readFile(path);
-      // pdf.js takes ownership of (and detaches) the buffer it is handed, so
-      // pass it a copy — the caller's Uint8Array stays usable.
-      const data = new Uint8Array(bytes);
-      try {
-        return await pdfjs.getDocument({
-          data,
-          cMapUrl: `${PDFJS_ASSETS}cmaps/`,
-          cMapPacked: true,
-          standardFontDataUrl: `${PDFJS_ASSETS}standard_fonts/`,
-          wasmUrl: `${PDFJS_ASSETS}wasm/`,
-          iccUrl: `${PDFJS_ASSETS}iccs/`,
-        }).promise;
-      } catch (e) {
-        if (isPasswordException(e)) throw new PdfPasswordError();
-        throw new Error('Couldn’t read this PDF. It may be damaged.');
-      }
-    })();
+    doc = this.openDocument(path);
 
     this.docs.set(path, doc);
     // A failed open must not poison the cache — the user may fix and retry.
     doc.catch(() => this.docs.delete(path));
     return doc;
+  }
+
+  /** Opens an independent document whose annotation storage belongs to the caller. */
+  async openDocument(path: string): Promise<PDFDocumentProxy> {
+    const pdfjs = await this.pdfjs();
+    const data = await readFile(path);
+    const loading = pdfjs.getDocument({
+      data,
+      cMapUrl: `${PDFJS_ASSETS}cmaps/`,
+      cMapPacked: true,
+      standardFontDataUrl: `${PDFJS_ASSETS}standard_fonts/`,
+      wasmUrl: `${PDFJS_ASSETS}wasm/`,
+      iccUrl: `${PDFJS_ASSETS}iccs/`,
+    });
+    try {
+      return await loading.promise;
+    } catch (e) {
+      await loading.destroy().catch(() => undefined);
+      if (isPasswordException(e)) throw new PdfPasswordError();
+      throw new Error('Couldn’t read this PDF. It may be damaged.');
+    }
   }
 
   /**
