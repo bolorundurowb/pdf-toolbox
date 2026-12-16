@@ -3,70 +3,46 @@
 </p>
 
 # PDF Toolbox
-[![Build](https://github.com/bolorundurowb/pdf-toolbox/actions/workflows/build.yml/badge.svg)](https://github.com/bolorundurowb/pdf-toolbox/actions/workflows/build.yml)
 
-A local, offline desktop app for everyday PDF work. Everything runs on your
-computer — no uploads, no cloud, no account.
+PDF Toolbox is a free, open-source desktop app for working with PDFs on Windows, macOS, and Linux. Combine documents, rearrange pages, turn photos into a PDF, or shrink a file before sharing it. PDF Toolbox processes files on your computer and works offline without an account.
 
-## Features
+## Download and install
 
-| Tool             | What it does                                                                             |
-|------------------|------------------------------------------------------------------------------------------|
-| **Dashboard**    | A drop zone, recently opened files, and recent output from your output folder                |
-| **Image to PDF** | Combine JPG, PNG, TIFF, WebP, HEIC, or HEIF into one PDF (page size, orientation, margin, quality) |
-| **Merge**        | Combine several PDFs into one, with an optional page range per file (drag to reorder)    |
-| **Organise**     | Reorder, rotate, duplicate, or delete pages; add watermarks, numbers, headers, footers, or crop |
-| **Compress**     | Shrink PDFs (Minimal / Balanced / Extreme), optional grayscale and strip metadata        |
-| **Extract**      | Save pages as text, PNG/JPG images, or a new PDF; split by size, every N pages, ranges, or bookmarks |
-| **Convert**      | Convert a PDF into an editable Word document (.docx), with headings and page pictures     |
-| **Security**     | Add a password (AES-256, AES-128, or RC4) or remove one you already know                 |
-| **Metadata**     | View and edit Title, Author, Subject, Keywords, and Creator                              |
-| **Settings**     | Output folder, name clashes, theme, and update checks                                     |
+[Download PDF Toolbox from GitHub Releases](https://github.com/bolorundurowb/pdf-toolbox/releases). Open **Assets** on the release you want and choose the download for your computer.
 
-## Install
+| Platform | Download and open |
+| --- | --- |
+| Windows (64-bit) | Run the `.msi` or `.exe` installer, then open **PDF Toolbox** from the Start menu. |
+| macOS | Open the `.dmg` for your Mac (Apple Silicon or Intel), drag **PDF Toolbox** to **Applications**, then open it there. |
+| Linux (64-bit) | Install the `.deb` on Debian or Ubuntu or the `.rpm` on Fedora. To run the `.AppImage` directly, make it executable and open it. |
 
-Download the installer for your platform from
-[Releases](https://github.com/bolorundurowb/pdf-toolbox/releases).
+## Use PDF Toolbox
 
-| Platform    | What to get                                        |
-|-------------|----------------------------------------------------|
-| **Windows** | `.msi` or `.exe` installer                         |
-| **macOS**   | `.dmg` (Apple Silicon or Intel, matching your Mac) |
-| **Linux**   | `.deb`, `.rpm`, or `.AppImage`                     |
+1. Pick a tool from the sidebar, or drop a file on the **Dashboard** to see the available actions.
+2. Add files using **Choose files** or drag them into the drop zone.
+3. Adjust the options for your task, then run the action. For example, to combine PDFs, select **Merge**, add your files, drag them into the order you want, and click **Merge PDFs**.
+4. When the result is ready, select **Open file** or **Open folder** from the results screen.
 
-Install as usual for your OS, then open **PDF Toolbox** from your apps menu
-or Start menu.
+Results go to **Documents/PDF Toolbox** by default. In **Settings**, you can change the output folder, have the app ask where to save each time, and choose what happens when an output name already exists.
 
-## How to use
+## Find the right tool
 
-1. Open the tool you need from the sidebar, or drop a file on the Dashboard.
-2. Add one or more files with **Choose files** (or drag and drop where supported).
-3. Adjust options in the panel (page size, passwords, compression level, etc.).
-4. Run the action. Progress shows in the status view; **Cancel** stops between files, parts, or pages.
-5. When it finishes, open the result file or its folder from the status panel, or send a PDF straight to another tool.
+| Tool | What you can do |
+| --- | --- |
+| **Image to PDF** | Combine JPG, PNG, TIFF, WebP, HEIC, or HEIF images into a single PDF. |
+| **Merge** | Combine several PDFs in the order you choose. Use a page range to include only part of a document. |
+| **Organise** | Reorder, rotate, duplicate, delete, or crop pages. Add watermarks, page numbers, headers, or footers. |
+| **Split & extract** | Split a PDF by size, page count, ranges, or bookmarks. Save selected pages as a PDF or images, or extract existing text. Image-only scans require OCR before text extraction. |
+| **Convert** | Convert a PDF to an editable Word document (`.docx`). Pages with no text are included as pictures. |
+| **Compress** | Reduce file size with a compression preset. You can also convert pages to grayscale or remove metadata. |
+| **Security** | Add password protection or remove it using the current password. |
+| **Metadata** | View and edit the title, author, subject, keywords, and creator. |
 
-Outputs are saved to **Documents/PDF Toolbox** by default. Change the folder in
-**Settings**, where you can also choose to be asked for a folder at the start of
-every run. The same page decides whether a name clash keeps both files,
-overwrites, or asks.
-
-### Tips
-
-- **Merge** — drag items to change order, and type a page range beside a file to use only those pages.
-- **Organise / Extract** — tiles show a real preview of each page. Drag to reorder, focus a tile and press Ctrl/Cmd with the arrow keys, or double-click a tile for a large preview.
-- **Merge → Optimise output** — recompresses the result to reduce size.
-- **Organise** — Undo steps back through reorder, rotate, duplicate, and delete. Watermark, page numbers, header/footer, and crop are applied when you save.
-- **Security** — keep a copy of the password; locked PDFs cannot be recovered without it.
-- **Extract text** — works on PDFs that contain real text. Scanned image-only PDFs have nothing to extract (OCR is not included).
-- **Extract → By bookmarks** — one PDF per top-level chapter; a document without an outline is reported and no files are written.
-- **Convert** — short, large lines become Word headings, and a page with no text is embedded as a picture, so scanned pages remain visible.
+**Fill & Sign** is in development. It lets you fill interactive forms, place text and marks on pages, and reuse signature images stored on your computer.
 
 ## Privacy
 
-PDF Toolbox processes files on this computer and never uploads them. The only
-network request is an optional update check to GitHub: it runs at start-up and
-every six hours, unless you turn automatic checks off in **Settings**. A manual
-**Check now** always contacts GitHub.
+Your documents stay on your computer. PDF Toolbox contacts GitHub to check for updates. Turn off automatic checks in **Settings**, or use **Check now** to check manually.
 
 ## License
 
