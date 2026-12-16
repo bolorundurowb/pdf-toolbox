@@ -1,42 +1,28 @@
 <!-- Global layout shell -->
-<div class="flex h-full w-full p-4 gap-4 bg-surface-canvas text-on-surface font-body-md overflow-hidden max-[900px]:p-2 max-[900px]:gap-2">
+<div class="flex h-full w-full bg-surface-canvas text-on-surface overflow-hidden">
   <!-- Sidebar -->
-  <aside class="flex flex-col h-full w-sidebar-width shrink-0 bg-surface-sidebar rounded-3xl overflow-hidden transition-[width] max-[900px]:w-[4.25rem]">
-    <!-- Brand header -->
-    <div class="px-6 py-7 max-[900px]:px-2 max-[900px]:py-4">
-      <div class="flex items-center gap-3 max-[900px]:justify-center">
-        <img
-          src="assets/logos/app-icon.png"
-          alt="PDF Toolbox"
-          class="w-11 h-11 object-contain shrink-0"
-        />
-        <div class="flex flex-col justify-center max-[900px]:hidden">
-          <p class="text-title-sm font-bold text-text-main leading-tight whitespace-nowrap">PDF Toolbox</p>
-          @if (updates.version()) {
-            <p class="text-label-md text-text-muted mt-0.5 font-mono-sm">v{{ updates.version() }}</p>
-          }
-        </div>
-      </div>
+  <aside class="app-sidebar">
+    <div class="brand">
+      <img src="assets/logos/app-icon.png" alt="" class="h-9 w-9 shrink-0 object-contain" />
+      <span class="nav-label text-title-sm font-bold">PDF Toolbox</span>
     </div>
 
     <!-- Grouped navigation -->
-    <nav class="flex-1 px-3 space-y-3 overflow-y-auto custom-scrollbar max-[900px]:px-1.5" aria-label="Main">
+    <nav class="app-nav" aria-label="Main">
       @for (group of navGroups; track group.label ?? 'main') {
-        <div class="space-y-1">
-          @if (group.label) {
-            <p class="px-4 pt-2 pb-1 text-label-md font-bold uppercase tracking-wider text-text-muted max-[900px]:hidden">{{ group.label }}</p>
-          }
+        <div class="nav-group">
+          <div class="nav-group-heading">{{ group.label || "Workspace" }}</div>
           @for (item of group.items; track item.route) {
             <a
               [routerLink]="item.route"
-              routerLinkActive="nav-active"
+              routerLinkActive="nav-active" ariaCurrentWhenActive="page"
               [routerLinkActiveOptions]="{ exact: true }"
               [title]="item.label"
               [attr.aria-label]="item.label"
-              class="nav-item flex items-center gap-4 px-4 py-2.5 rounded-full text-text-muted hover:text-primary transition-colors cursor-pointer text-body-md max-[900px]:justify-center max-[900px]:px-0"
+              class="nav-item"
             >
-              <span aria-hidden="true" class="material-symbols-outlined nav-icon icon-sm">{{ item.icon }}</span>
-              <span class="max-[900px]:hidden">{{ item.label }}</span>
+              <span aria-hidden="true" class="material-symbols-outlined icon-sm">{{ item.icon }}</span>
+              <span class="nav-label">{{ item.label }}</span>
             </a>
           }
         </div>
@@ -44,22 +30,22 @@
     </nav>
 
     <!-- Settings, pinned -->
-    <div class="px-3 pb-2 max-[900px]:px-1.5">
+    <div class="nav-settings">
       <a
         [routerLink]="settingsItem.route"
-        routerLinkActive="nav-active"
+        routerLinkActive="nav-active" ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: true }"
         [title]="settingsItem.label"
         [attr.aria-label]="settingsItem.label"
-        class="nav-item flex items-center gap-4 px-4 py-2.5 rounded-full text-text-muted hover:text-primary transition-colors cursor-pointer text-body-md max-[900px]:justify-center max-[900px]:px-0"
+        class="nav-item"
       >
-        <span aria-hidden="true" class="material-symbols-outlined nav-icon icon-sm">{{ settingsItem.icon }}</span>
-        <span class="max-[900px]:hidden">Settings</span>
+        <span aria-hidden="true" class="material-symbols-outlined icon-sm">{{ settingsItem.icon }}</span>
+        <span class="nav-label">Settings</span>
       </a>
     </div>
 
     <!-- Update notification -->
-    <div class="max-[900px]:hidden">
+    <div class="nav-label">
       @if (updates.info()?.updateAvailable) {
         <div class="mx-4 mb-3 px-4 py-3 bg-primary/10 border border-primary/20 rounded-2xl">
           <p class="text-label-md font-semibold text-primary leading-tight">
@@ -83,10 +69,22 @@
     </div>
   </aside>
 
-  <!-- Main content: a size container so tool layouts respond to the panel, not the window. -->
-  <main class="@container flex-1 flex flex-col min-w-0 h-full overflow-y-auto custom-scrollbar bg-surface-container-lowest rounded-3xl shadow-soft">
-    <router-outlet />
-  </main>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="workspace-bar">
+      <div class="flex min-w-0 items-center gap-1.5">
+        <span class="text-text-muted">PDF Toolbox</span>
+        <span aria-hidden="true" class="text-text-muted">/</span>
+        <span class="truncate font-semibold">{{ currentPage() }}</span>
+      </div>
+      <button type="button" class="workspace-icon" (click)="toggleTheme()" aria-label="Toggle dark mode"
+              [attr.aria-pressed]="isDark()" title="Toggle dark mode">
+        <span aria-hidden="true" class="material-symbols-outlined icon-md">{{ isDark() ? 'light_mode' : 'dark_mode' }}</span>
+      </button>
+    </header>
+    <main class="@container flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto custom-scrollbar">
+      <router-outlet />
+    </main>
+  </div>
 
   <div role="status" class="fixed bottom-6 right-6 z-50 max-w-[calc(100%-3rem)] pointer-events-none">
     @if (selection.warning(); as warning) {

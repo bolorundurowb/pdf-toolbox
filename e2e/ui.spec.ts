@@ -175,7 +175,7 @@ test('Merge skips duplicates within and across selections', async ({ page }) => 
 
   await page.getByRole('textbox', { name: 'Page range for report.pdf' }).first().fill('1-2');
   await pickNextFiles(page, ['/fixtures/report.pdf', '/other/report.pdf', '/fixtures/notes.pdf']);
-  await page.getByRole('button', { name: 'Add more files' }).click();
+  await page.getByRole('button', { name: 'Add PDFs' }).click();
   await expect(page.getByRole('heading', { name: 'Files to combine (3)' })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(/2 duplicate files skipped/);
   await expect(page.getByRole('textbox', { name: 'Page range for report.pdf' }).first()).toHaveValue('1-2');
@@ -241,7 +241,7 @@ test('Cancel stops a held job between files', async ({ page }) => {
 test('a finished job reports what it saved', async ({ page }) => {
   await goto(page, 'images');
   await addFile(page, 'images');
-  await page.getByRole('button', { name: /Convert to PDF/i }).click();
+  await page.getByRole('button', { name: /Create PDF/i }).click();
   await expect(page.getByRole('heading', { name: 'PDF created' })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Scan and 1 more.pdf')).toBeVisible();
 });
@@ -312,7 +312,7 @@ test('every tool reaches its done screen', async ({ page }) => {
     prepare?: () => Promise<void>;
     repeat?: boolean;
   }[] = [
-    { path: 'images', action: /Convert to PDF/i, title: 'PDF created' },
+    { path: 'images', action: /Create PDF/i, title: 'PDF created' },
     { path: 'merge', action: /Merge PDFs/i, title: 'PDFs merged', repeat: true },
     { path: 'compress', action: /^Compress$/i, title: 'PDFs compressed' },
     {
@@ -372,7 +372,7 @@ test('Tab reaches the file area, options and primary action with visible focus',
     });
     if (!info) break;
 
-    if (/drag and drop images|choose files/i.test(info.text)) {
+    if (/add images/i.test(info.text)) {
       sawFile = true;
       expect(info.outline).not.toBe('none');
       expect(info.width).toBeGreaterThan(0);
@@ -382,19 +382,20 @@ test('Tab reaches the file area, options and primary action with visible focus',
       expect(info.outline).not.toBe('none');
       expect(info.width).toBeGreaterThan(0);
     }
-    if (/convert to pdf/i.test(info.text)) {
+    if (/create pdf/i.test(info.text)) {
       sawAction = true;
       expect(info.outline).not.toBe('none');
       expect(info.width).toBeGreaterThan(0);
     }
   }
 
-  expect(sawFile, 'drop zone in the tab order').toBe(true);
+  expect(sawFile, 'add images in the tab order').toBe(true);
   expect(sawOption, 'options in the tab order').toBe(true);
   expect(sawAction, 'primary action in the tab order').toBe(true);
 });
 
 test('visual: dashboard and settings in both themes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme === 'dark' ? 'dark' : 'light' });
     await goto(page, 'dashboard');

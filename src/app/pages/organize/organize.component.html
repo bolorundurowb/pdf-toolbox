@@ -1,5 +1,5 @@
 @if (runner.stage() === 'idle') {
-  <app-tool-page title="Organise pages" description="Drag to reorder, rotate, duplicate or remove pages — then save a new PDF.">
+  <app-tool-page category="Edit pages" title="Organise pages" description="Drag to reorder, rotate, duplicate or remove pages — then save a new PDF.">
     @if (!file()) {
       <app-file-drop-zone
         title="Choose a PDF"
